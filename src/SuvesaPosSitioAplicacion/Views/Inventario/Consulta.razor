@@ -966,7 +966,7 @@
                     }
                     else if (_existenciaConsol is null)
                     {
-                        <div class="alert alert-light border mb-0">No se pudo consultar la existencia.</div>
+                        <div class="alert alert-light border mb-0">No se pudo consultar la existencia.@(string.IsNullOrWhiteSpace(_errorExistencia) ? "" : " " + _errorExistencia)</div>
                     }
                     else
                     {
@@ -1741,6 +1741,8 @@
         await CargarMovimientos(1);
     }
 
+    private string? _errorExistencia;
+
     private async Task CargarExistencias()
     {
         if (_edicion is null) return;
@@ -1750,6 +1752,7 @@
         _ajustesExistencia.Clear();
         _ajustesNuevaBodegaLote.Clear();
         _existenciaConsol = r.Status == DTOs.Generated.ResponseStatus._0 ? r.Responses : null;
+        _errorExistencia = _existenciaConsol is null ? (r.CurrentException ?? r.ValidationErrors?.FirstOrDefault()) : null;
         if (_existenciaConsol is null && !string.IsNullOrWhiteSpace(r.CurrentException))
             await Dialogos.ErrorAsync(r.CurrentException);
     }
