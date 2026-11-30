@@ -1,0 +1,17 @@
+@* Cliente en una lista: nombre, y debajo (en gris) el nombre de fantasía y la sucursal del cliente si las hay.
+   El API ya resuelve el nombre real; aquí solo se presenta. *@
+<div>@(string.IsNullOrWhiteSpace(Nombre) ? "Cliente contado" : Nombre)</div>
+@if (!string.IsNullOrWhiteSpace(Fantasia) || !string.IsNullOrWhiteSpace(Sucursal))
+{
+    <div class="text-secondary small">
+        @if (!string.IsNullOrWhiteSpace(Fantasia)) { <span>@Fantasia</span> }
+        @if (!string.IsNullOrWhiteSpace(Fantasia) && !string.IsNullOrWhiteSpace(Sucursal)) { <span> · </span> }
+        @if (!string.IsNullOrWhiteSpace(Sucursal)) { <span title="Sucursal del cliente"><i class="bi bi-geo-alt"></i> @Sucursal</span> }
+    </div>
+}
+
+@code {
+    [Parameter] public string? Nombre { get; set; }
+    [Parameter] public string? Fantasia { get; set; }
+    [Parameter] public string? Sucursal { get; set; }
+}

@@ -16,7 +16,7 @@ public sealed class ConsultaCobros : ProxyBase, IConsultaCobros
     public Task<ResponseGeneric<IReadOnlyList<ReciboCobroResumenWebDTO>>> Recibos(
         DateTime? desde = null, DateTime? hasta = null, long? idCliente = null,
         int? idSucursal = null, long? numApertura = null, int? estado = null,
-        long? numeroRecibo = null, int limite = 100)
+        long? numeroRecibo = null, int limite = 100, string? texto = null)
         => Ejecutar(async () =>
         {
             var q = new List<string> { $"limite={limite}" };
@@ -27,12 +27,14 @@ public sealed class ConsultaCobros : ProxyBase, IConsultaCobros
             if (numApertura is { } a) q.Add($"numApertura={a}");
             if (estado is { } e) q.Add($"estado={e}");
             if (numeroRecibo is { } n) q.Add($"numeroRecibo={n}");
+            if (!string.IsNullOrWhiteSpace(texto)) q.Add($"texto={Uri.EscapeDataString(texto.Trim())}");
             return await LecturaEnvelope.Leer<IReadOnlyList<ReciboCobroResumenWebDTO>>(
                 await _api.GetAsync("api/cobros/recibos?" + string.Join("&", q)));
         }, "consultar los recibos emitidos");
 
-    public Task<ResponseGeneric<IReadOnlyList<OperacionFallidaWebDTO>>> OperacionesFallidas(int limite = 100)
+    public Task<ResponseGeneric<IReadOnlyList<OperacionFallidaWebDTO>>> OperacionesFallidas(int limite = 100, string? texto = null)
         => Ejecutar(async () => await LecturaEnvelope.Leer<IReadOnlyList<OperacionFallidaWebDTO>>(
-            await _api.GetAsync($"api/cobros/operaciones-fallidas?limite={limite}")),
+            await _api.GetAsync($"api/cobros/operaciones-fallidas?limite={limite}"
+                + (string.IsNullOrWhiteSpace(texto) ? "" : $"&texto={Uri.EscapeDataString(texto.Trim())}"))),
             "consultar las operaciones fallidas");
 }

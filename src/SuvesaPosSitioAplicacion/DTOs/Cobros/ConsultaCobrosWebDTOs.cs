@@ -9,6 +9,8 @@ public sealed class ReciboCobroResumenWebDTO
     public string NumeroFormateado { get; set; } = "";
     public long IdCliente { get; set; }
     public string? NombreCliente { get; set; }
+    public string? NombreFantasia { get; set; }
+    public string? SucursalCliente { get; set; }
     public int IdSucursal { get; set; }
     public long NumApertura { get; set; }
     public int CodMonedaBase { get; set; }
@@ -68,6 +70,8 @@ public sealed class OperacionFallidaWebDTO
     public double? NumFactura { get; set; }
     public long? IdCliente { get; set; }
     public string? NombreCliente { get; set; }
+    public string? NombreFantasia { get; set; }
+    public string? SucursalCliente { get; set; }
     public decimal? MontoFactura { get; set; }
     public long? NumApertura { get; set; }
     public bool TieneCobroLocal { get; set; }

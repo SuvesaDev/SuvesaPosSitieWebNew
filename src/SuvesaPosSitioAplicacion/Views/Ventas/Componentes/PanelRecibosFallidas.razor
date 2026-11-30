@@ -25,9 +25,9 @@
         <li class="nav-item">
             <button class="nav-link @(_tab == "fallidas" ? "active" : null)" @onclick='() => Cambiar("fallidas")'>
                 Operaciones fallidas
-                @if (_fallidas.Count > 0)
+                @if (_totalFallidas > 0)
                 {
-                    <span class="badge text-bg-danger ms-1">@_fallidas.Count</span>
+                    <span class="badge text-bg-danger ms-1">@_totalFallidas</span>
                 }
             </button>
         </li>
@@ -37,7 +37,8 @@
 @if (VistaEfectiva == "recibos")
 {
     <div class="card mb-3 seepos-recibos-filtros">
-        <div class="card-header"><i class="bi bi-funnel me-2 text-primary"></i><strong>Filtros de consulta</strong><span class="text-secondary small ms-2">Busque recibos por fecha, apertura o estado.</span></div><div class="card-body row g-3 align-items-end">
+        <div class="card-header"><i class="bi bi-funnel me-2 text-primary"></i><strong>Filtros de consulta</strong><span class="text-secondary small ms-2">Busque recibos por cliente (nombre, fantasía o sucursal), n.º de recibo, apertura, fecha o estado.</span></div><div class="card-body row g-3 align-items-end">
+            <div class="col-12 col-md-4"><label class="form-label small">Cliente, fantasía o sucursal</label><input class="form-control form-control-sm" placeholder="Nombre, fantasía o sucursal" @bind="_textoRecibos" @bind:after="CargarRecibos" /></div>
             <div class="col-6 col-md-2"><label class="form-label small">Desde</label><input type="date" class="form-control form-control-sm" @bind="_desde" /></div>
             <div class="col-6 col-md-2"><label class="form-label small">Hasta</label><input type="date" class="form-control form-control-sm" @bind="_hasta" /></div>
             <div class="col-6 col-md-2"><label class="form-label small">N.º recibo</label><input type="number" min="0" class="form-control form-control-sm" @bind="_numeroRecibo" /></div>
@@ -78,7 +79,7 @@
                         <tr class="@(r.Estado == 2 ? "text-muted" : "")">
                             <td><code>@r.NumeroFormateado</code></td>
                             <td class="small">@r.FechaUtc.ToLocalTime().ToString("dd/MM/yy HH:mm")</td>
-                            <td>@(r.NombreCliente ?? $"Cliente {r.IdCliente}")</td>
+                            <td><AppClienteNombre Nombre="@r.NombreCliente" Fantasia="@r.NombreFantasia" Sucursal="@r.SucursalCliente" /></td>
                             <td class="text-center">@r.NumApertura</td>
                             <td class="text-center">@r.CantidadFacturas</td>
                             <td class="text-end seepos-importe">@Formato.Importe(r.Total)</td>
@@ -98,13 +99,27 @@
 }
 else
 {
+    <div class="card mb-3 seepos-recibos-filtros">
+        <div class="card-body row g-3 align-items-end">
+            <div class="col-12 col-md-6"><label class="form-label small">Consecutivo, n.º de factura o cliente</label><input class="form-control form-control-sm" placeholder="Consecutivo, factura, nombre, fantasía o sucursal" @bind="_textoFallidas" @bind:after="CargarFallidas" /></div>
+            <div class="col-12 col-md-auto d-grid"><button class="btn btn-primary btn-sm" @onclick="CargarFallidas" disabled="@_cargando"><i class="bi bi-search me-1"></i>Buscar</button></div>
+        </div>
+    </div>
+
     @if (_cargando)
     {
         <div class="text-center py-4"><div class="spinner-border text-primary"></div></div>
     }
     else if (_fallidas.Count == 0)
     {
-        <div class="alert alert-success border">No hay comprobantes rechazados pendientes de resolver.</div>
+        @if (string.IsNullOrWhiteSpace(_textoFallidas))
+        {
+            <div class="alert alert-success border">No hay comprobantes rechazados pendientes de resolver.</div>
+        }
+        else
+        {
+            <div class="alert alert-light border">Ningún comprobante rechazado coincide con «@_textoFallidas».</div>
+        }
     }
     else
     {
@@ -131,7 +146,7 @@ else
                                 <div class="small">@f.FechaActualizacionUtc.ToLocalTime().ToString("dd/MM/yy HH:mm")</div>
                             </td>
                             <td class="small"><code>@(f.ConsecutivoMh ?? "—")</code><br />@(f.NumFactura is { } n ? $"N.º {n:0}" : "")</td>
-                            <td>@(f.NombreCliente ?? (f.IdCliente is { } c ? $"Cliente {c}" : "—"))</td>
+                            <td><AppClienteNombre Nombre="@f.NombreCliente" Fantasia="@f.NombreFantasia" Sucursal="@f.SucursalCliente" /></td>
                             <td class="text-end seepos-importe">@Formato.Importe(f.MontoFactura)</td>
                             <td class="text-center">
                                 @if (f.TieneCobroLocal)
@@ -180,7 +195,7 @@ else
         {
             <div class="row mb-3">
                 <div class="col-md-6"><span class="text-secondary small">Recibo</span><div><code>@_detalle.NumeroFormateado</code></div></div>
-                <div class="col-md-6"><span class="text-secondary small">Cliente</span><div>@(_detalle.NombreCliente ?? $"Cliente {_detalle.IdCliente}")</div></div>
+                <div class="col-md-6"><span class="text-secondary small">Cliente</span><AppClienteNombre Nombre="@_detalle.NombreCliente" Fantasia="@_detalle.NombreFantasia" Sucursal="@_detalle.SucursalCliente" /></div>
                 <div class="col-md-6"><span class="text-secondary small">Fecha</span><div>@_detalle.FechaUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div></div>
                 <div class="col-md-6"><span class="text-secondary small">Cajero</span><div>@_detalle.Usuario</div></div>
                 @if (_detalle.Estado == 2)
