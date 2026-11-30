@@ -25,6 +25,10 @@ public partial class PanelRecibosFallidas
     private long _numeroRecibo;
     private long _numApertura;
     private int _estado;
+    private string? _textoRecibos;
+    private string? _textoFallidas;
+    /// <summary>El contador de la pestaña cuenta todas las rechazadas, no solo las que coinciden con la búsqueda.</summary>
+    private int _totalFallidas;
 
     private List<ReciboCobroResumenWebDTO> _recibos = new();
     private List<OperacionFallidaWebDTO> _fallidas = new();
@@ -58,7 +62,8 @@ public partial class PanelRecibosFallidas
                 numApertura: _numApertura > 0 ? _numApertura : null,
                 estado: _estado > 0 ? _estado : null,
                 numeroRecibo: _numeroRecibo > 0 ? _numeroRecibo : null,
-                limite: 300);
+                limite: 300,
+                texto: _textoRecibos);
             _recibos = (await Respuestas.DatoAsync(r, "consultar los recibos emitidos"))?.ToList() ?? new();
         }
         finally { _cargando = false; }
@@ -69,8 +74,9 @@ public partial class PanelRecibosFallidas
         _cargando = true;
         try
         {
-            var r = await Api.OperacionesFallidas(200);
+            var r = await Api.OperacionesFallidas(200, _textoFallidas);
             _fallidas = (await Respuestas.DatoAsync(r, "consultar las operaciones fallidas"))?.ToList() ?? new();
+            if (string.IsNullOrWhiteSpace(_textoFallidas)) _totalFallidas = _fallidas.Count;
         }
         finally { _cargando = false; }
     }
