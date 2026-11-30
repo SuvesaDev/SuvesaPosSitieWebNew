@@ -1,6 +1,7 @@
 using Havit.Blazor.Components.Web.Bootstrap;
 using SuvesaPosSitioAplicacion.ApiConexion.ProxyInterface;
 using SuvesaPosSitioAplicacion.DTOs.Correo;
+using SuvesaPosSitioAplicacion.DTOs.Fiscal;
 using SuvesaPosSitioAplicacion.DTOs.Generated;
 using SuvesaPosSitioAplicacion.Views.Shared.Componentes;
 
@@ -17,6 +18,7 @@ public partial class EnviosCorreo
 
     private string _estado = "";
     private int _idEmisor;
+    private List<EmisorFiscalDTO> _emisores = new();
     private DateTime? _desde, _hasta;
     private string? _texto;
     private int _paginaNum = 1;
@@ -24,7 +26,12 @@ public partial class EnviosCorreo
 
     private bool HayMas => _paginaNum * Tamano < _pagina.Total;
 
-    protected override async Task OnInitializedAsync() => await Cargar();
+    protected override async Task OnInitializedAsync()
+    {
+        // Selector por nombre en vez de pedir el id numérico (UAT #65).
+        _emisores = (await Emisores.Obtener()).Responses?.OrderBy(e => e.Nombre).ToList() ?? new();
+        await Cargar();
+    }
 
     /// <summary>El cliente del comprobante, tal como lo resuelve el API. Antes se deducía del correo, y varios clientes pueden compartir uno (p. ej. un correo comodín).</summary>
     private static string NombreReceptor(EnvioCorreoDTO e)

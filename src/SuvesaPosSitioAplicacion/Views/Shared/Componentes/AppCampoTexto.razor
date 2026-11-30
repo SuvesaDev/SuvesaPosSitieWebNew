@@ -4,6 +4,7 @@
 <HxInputText Label="@EtiquetaMostrada"
              @bind-Value="Valor"
              @bind-Value:after="AlCambiar"
+             BindEvent="@(AlEscribir ? Havit.Blazor.Components.Web.Bootstrap.BindEvent.OnInput : Havit.Blazor.Components.Web.Bootstrap.BindEvent.OnChange)"
              Placeholder="@Marcador"
              Enabled="@(!Deshabilitado)"
              InputMode="@ModoEntrada"
@@ -16,6 +17,9 @@
     [Parameter, EditorRequired] public string Etiqueta { get; set; } = default!;
     [Parameter] public string? Marcador { get; set; }
     [Parameter] public bool Deshabilitado { get; set; }
+
+    /// <summary>Actualiza el valor en cada pulsación (oninput) en vez de al perder el foco. Solo para campos que habilitan un botón; en captura rápida evitarlo (latencia).</summary>
+    [Parameter] public bool AlEscribir { get; set; }
     [Parameter] public InputMode? ModoEntrada { get; set; }
 
     /// <summary>Marca el campo como obligatorio en el rotulo. Solo visual: la
