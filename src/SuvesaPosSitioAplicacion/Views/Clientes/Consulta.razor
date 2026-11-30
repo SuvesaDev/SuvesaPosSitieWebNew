@@ -5,6 +5,7 @@
 @using SuvesaPosSitioAplicacion.DTOs.Tarifas
 @using SuvesaPosSitioAplicacion.Views.Shared.Componentes
 @inject IClientesConsulta Api
+@inject ITiposExoneracionFiscales TiposExoneracion
 @inject ITiposIdentificacionFiscales TiposFiscales
 @inject IManejadorRespuestas Respuestas
 @inject IServicioDialogos Dialogos
@@ -400,7 +401,10 @@
                     <div class="col-12 col-md-6"><AppCampoTexto Etiqueta="Número de documento" @bind-Valor="_cartaEdicion.NumeroDocumento" /></div>
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="carta-tipo">Tipo de exoneración</label>
-                        <input id="carta-tipo" type="number" min="1" class="form-control" @bind="_cartaEdicion.IdTipoExoneracion" @bind:event="onchange" />
+                        <select id="carta-tipo" class="form-select" @bind="_cartaEdicion.IdTipoExoneracion">
+                            <option value="0">Seleccione...</option>
+                            @foreach (var te in _tiposExoneracion) { <option value="@te.IdTipoExoneracion">@(string.IsNullOrWhiteSpace(te.Codigo) ? te.Detalle : $"{te.Codigo} — {te.Detalle}")</option> }
+                        </select>
                     </div>
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="carta-emision">Fecha de emisión</label>
@@ -2029,8 +2033,17 @@
         StateHasChanged();
     }
 
+    private List<DTOs.Fiscal.TipoExoneracionFiscalDTO> _tiposExoneracion = new();
+
+    private async Task CargarTiposExoneracion()
+    {
+        if (_tiposExoneracion.Count == 0)
+            _tiposExoneracion = (await TiposExoneracion.Obtener()).Responses?.OrderBy(t => t.Codigo).ToList() ?? new();
+    }
+
     private async Task NuevaCarta()
     {
+        await CargarTiposExoneracion();
         var cedula = CedulaActual;
         if (string.IsNullOrWhiteSpace(cedula))
         {
@@ -2051,6 +2064,7 @@
 
     private async Task EditarCarta()
     {
+        await CargarTiposExoneracion();
         if (_carta is null)
         {
             return;

@@ -49,7 +49,7 @@
 
         <div class="card">
             <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                <div><strong>Sub-Familias</strong>@if (_familiaSeleccionada is not null) { <span class="ms-2 small">de @_familiaSeleccionada.Descripcion</span> }</div>
+                <div><strong>Sub-Familias</strong>@if (_familiaSeleccionada is not null) { <span class="ms-2 small">&nbsp;de @_familiaSeleccionada.Descripcion</span> }</div>
                 @if (Sesion.Puede(Codigo, AccionPantalla.Crear))
                 {
                     <button class="btn btn-sm btn-light" disabled="@(_familiaSeleccionada is null)" @onclick="AgregarSubFamilia"><i class="bi bi-plus-lg me-1"></i>Nueva sub-familia</button>
