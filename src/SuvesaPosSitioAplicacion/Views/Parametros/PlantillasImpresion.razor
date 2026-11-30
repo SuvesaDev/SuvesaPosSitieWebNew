@@ -14,7 +14,7 @@
 <AppPantalla Pantalla="@Titulo" Codigo="PARAMETROS.PLANTILLAS_IMPRESION" Nivel="NivelPantalla.Escritorio">
     <Acciones>
         <button class="btn btn-sm btn-primary" @onclick="Nueva" disabled="@(_idEmisor <= 0 || _tipo <= 0)">Nueva plantilla</button>
-        <button class="btn btn-sm btn-outline-secondary" @onclick="Cargar"><i class="bi bi-arrow-clockwise"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" @onclick="Cargar" title="Actualizar" aria-label="Actualizar la lista"><i class="bi bi-arrow-clockwise"></i></button>
     </Acciones>
     <ChildContent>
         <div class="card mb-3">
@@ -53,18 +53,18 @@
                                 <td>@p.Nombre</td>
                                 <td class="small">@TiposImpresionUi.Nombre(p.TipoDocumento)</td>
                                 <td class="small">@TiposImpresionUi.Formato(p.Formato)</td>
-                                <td class="small">@(p.IdSerie?.ToString() ?? "—")</td>
+                                <td class="small">@(p.IdSerie is null ? "—" : (_series.FirstOrDefault(x => x.IdSerie == p.IdSerie)?.Descripcion ?? $"Serie {p.IdSerie}"))</td>
                                 <td>@(p.EsPredeterminada ? "★" : "")</td>
                                 <td>@(p.Activa ? "Sí" : "No")</td>
                                 <td class="text-nowrap">
-                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => Editar(p.Id)"><i class="bi bi-pencil"></i></button>
+                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => Editar(p.Id)" title="Editar plantilla" aria-label="Editar plantilla"><i class="bi bi-pencil"></i></button>
                                     @if (!p.EsPredeterminada)
                                     {
-                                        <button class="btn btn-sm btn-outline-primary ms-1" @onclick="() => Predeterminada(p.Id)">★</button>
+                                        <button class="btn btn-sm btn-outline-primary ms-1" @onclick="() => Predeterminada(p.Id)" title="Marcar como predeterminada" aria-label="Marcar como predeterminada">★</button>
                                     }
                                     @if (p.Activa)
                                     {
-                                        <button class="btn btn-sm btn-outline-danger ms-1" @onclick="() => Desactivar(p.Id)"><i class="bi bi-trash"></i></button>
+                                        <button class="btn btn-sm btn-outline-danger ms-1" @onclick="() => Desactivar(p.Id)" title="Desactivar plantilla" aria-label="Desactivar plantilla"><i class="bi bi-trash"></i></button>
                                     }
                                 </td>
                             </tr>
