@@ -691,13 +691,6 @@ public static partial class MenuSeePos
         },
         new ItemMenu
         {
-            Titulo = "Módulo Inventario",
-            Codigo = "MODULO_INVENTARIO.MODULO_INVENTARIO",
-            Ruta = "/moduloInventario",
-            Icono = "bi-boxes",
-        },
-        new ItemMenu
-        {
             // Gestión y seguimiento de cobranzas (docs/COBRANZA_WEB.md). Los códigos casan con
             // el módulo COBRANZA de la semilla del API.
             Titulo = "Cobranza",

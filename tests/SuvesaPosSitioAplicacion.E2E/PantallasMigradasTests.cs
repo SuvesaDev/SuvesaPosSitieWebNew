@@ -90,7 +90,6 @@ public class PantallasMigradasTests
         { "/parameters/settings", "Configuración" },
         { "/buys/orders/checkorders", "Consultar Pedidos" },
         { "/utilities/magitemslist", "Lista articulos MAG" },
-        { "/moduloInventario", "Módulo Inventario" },
         { "/bodega/cola", "Cola de alistamiento" },
         { "/bodega/empaque", "Empaque" },
         { "/bodega/despacho", "Despacho" },
