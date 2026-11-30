@@ -68,10 +68,10 @@
         else if (_perfiles.Count > 0)
         {
             <div class="alert @(_ncSerie is > 0 ? "alert-success" : "alert-danger") py-2">
-                <strong>Serie de nota de crédito del ámbito (D1):</strong>
+                <strong>Serie de nota de crédito del ámbito:</strong>
                 @if (_ncSerie is > 0)
                 {
-                    <span>serie #@_ncSerie — correcta (exactamente una activa).</span>
+                    <span>serie #@_ncSerie. Correcta (exactamente una activa).</span>
                 }
                 else
                 {
