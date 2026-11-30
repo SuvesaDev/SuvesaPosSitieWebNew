@@ -53,7 +53,7 @@
         else
         {
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="small text-secondary">@_visibles.Count() registros · hora del equipo</span>
+                <span class="small text-secondary">@_visibles.Count() registros · hora del equipo@(_visibles.Count() >= 500 ? " · se muestran solo los 500 más recientes: acote las fechas o filtros" : "")</span>
                 <span class="small text-secondary">Página @_pagina de @TotalPaginas</span>
             </div>
             <div class="card">

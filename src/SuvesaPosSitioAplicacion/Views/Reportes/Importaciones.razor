@@ -4,6 +4,7 @@
 @using SuvesaPosSitioAplicacion.Services
 @inject SuvesaPosSitioAplicacion.ApiConexion.ProxyInterface.IImportaciones Api
 @inject IManejadorRespuestas Respuestas
+@inject SuvesaPosSitioAplicacion.ApiConexion.ProxyInterface.IProveedoresConsulta ProveedoresApi
 @inject IContextoSesion Sesion
 @inject IJSRuntime JS
 
@@ -14,7 +15,7 @@
             <div class="card-body">
                 <div class="row g-2">
                     <div class="col-md-4"><label class="form-label">DUA</label><input class="form-control form-control-sm" @bind="_filtroReporte.Dua" /></div>
-                    <div class="col-md-2"><label class="form-label">Proveedor (ID)</label><input type="number" class="form-control form-control-sm" @bind="_filtroReporte.IdProveedor" /></div>
+                    <div class="col-md-2"><label class="form-label">Proveedor</label><select class="form-select form-select-sm" @bind="_filtroReporte.IdProveedor"><option value="">Todos</option>@foreach (var p in _proveedores) { <option value="@p.CodigoProv">@p.Nombre</option> }</select></div>
                     <div class="col-md-3"><label class="form-label">Desde</label><input type="date" class="form-control form-control-sm" @bind="_filtroReporte.Desde" /></div>
                     <div class="col-md-3"><label class="form-label">Hasta</label><input type="date" class="form-control form-control-sm" @bind="_filtroReporte.Hasta" /></div>
                     <div class="col-12">
@@ -46,6 +47,10 @@
 @code {
     private FiltroReporteImportacionWebDTO _filtroReporte = new();
     private ReporteImportacionWebDTO? _reporte;
+    private List<SuvesaPosSitioAplicacion.DTOs.Generated.ProveedorDTO> _proveedores = new();
+
+    protected override async Task OnInitializedAsync()
+        => _proveedores = ((await Respuestas.DatoAsync(await ProveedoresApi.Obtener())) ?? []).OrderBy(p => p.Nombre).ToList();
 
     private async Task ConsultarReporte()
         => _reporte = await Respuestas.DatoAsync(await Api.Reporte(_filtroReporte), "consultar los KPI de importación");

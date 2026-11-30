@@ -702,7 +702,7 @@
     }
 
     private static string FormatearIndicador(IndicadorReporteOperacionWebDTO indicador)
-        => indicador.Formato == "cantidad" ? indicador.Valor.ToString("N2") : Formato.Importe(indicador.Valor);
+        => indicador.Formato == "cantidad" ? indicador.Valor.ToString(indicador.Valor == decimal.Truncate(indicador.Valor) ? "N0" : "N2") : Formato.Importe(indicador.Valor);
 
     private string? DestinoIndicador(string etiqueta)
     {
