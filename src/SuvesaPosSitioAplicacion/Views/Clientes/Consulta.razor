@@ -5,6 +5,7 @@
 @using SuvesaPosSitioAplicacion.DTOs.Tarifas
 @using SuvesaPosSitioAplicacion.Views.Shared.Componentes
 @inject IClientesConsulta Api
+@inject ITiposIdentificacionFiscales TiposFiscales
 @inject IManejadorRespuestas Respuestas
 @inject IServicioDialogos Dialogos
 @inject IContextoSesion Sesion
@@ -475,7 +476,7 @@
                             <label class="form-label" for="cliente-tipo-identificacion">Tipo de identificación</label>
                             <select id="cliente-tipo-identificacion" class="form-select" @bind="_edicion.IdTipoIdentificacion">
                                 <option value="0">Seleccione...</option>
-                                @foreach (var tipo in _tiposIdentificacion) { <option value="@tipo.Id">@tipo.Descripcion</option> }
+                                @foreach (var tipo in _tiposIdentificacion.Where(x => !_tiposInactivos.Contains(x.Id) || x.Id == _edicion.IdTipoIdentificacion)) { <option value="@tipo.Id">@tipo.Descripcion</option> }
                             </select>
                         </div>
                         <div class="col-12 d-flex justify-content-end">
@@ -848,6 +849,7 @@
     private List<CantonDTO> _cantones = new();
     private List<DistritoDTO> _distritos = new();
     private List<TipoIdentificacionDTO> _tiposIdentificacion = new();
+    private HashSet<int> _tiposInactivos = new();
     private bool _tiposIdentificacionCargados;
     private bool _consultandoHacienda;
     private bool _buscandoActividadesCliente;
@@ -1413,6 +1415,8 @@
         _tiposIdentificacion = (await Respuestas.DatoAsync(
             await Empresas.TiposIdentificacion(), "consultar los tipos de identificación"))?.ToList()
             ?? new List<TipoIdentificacionDTO>();
+        // Los tipos desactivados no deben ofrecerse en un alta nueva (UAT #36).
+        _tiposInactivos = (await TiposFiscales.Obtener()).Responses?.Where(t => !t.Activo).Select(t => t.Id).ToHashSet() ?? new();
         _tiposIdentificacionCargados = true;
     }
 
