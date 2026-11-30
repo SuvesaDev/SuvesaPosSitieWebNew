@@ -45,7 +45,7 @@
             <div class="col-6 col-md-2">
                 <label class="form-label small">Estado</label>
                 <select class="form-select form-select-sm" @bind="_estado">
-                    <option value="0">Todos</option><option value="1">Confirmado</option><option value="2">Anulado</option>
+                    <option value="0">Todos</option><option value="1">Confirmado</option><option value="2">Anulado</option><option value="3">Pendiente de confirmación</option>
                 </select>
             </div>
             <div class="col-12 col-md-auto d-grid"><button class="btn btn-primary" @onclick="CargarRecibos" disabled="@_cargando"><i class="bi bi-search me-1"></i>Buscar</button></div>
