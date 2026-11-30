@@ -151,7 +151,7 @@
                         {
                             <div class="col-md-3"><label class="form-label">Movimiento del recinto</label><input class="form-control" @bind="_costo.MovimientoRecinto" placeholder="317736" /></div>
                         }
-                        <div class="col-12"><button class="btn btn-outline-primary" @onclick="AgregarCosto">Agregar costo</button><small class="text-secondary ms-2">Se reparte por valor de mercancía. Un flete en dólares usa el tipo de cambio de esa factura, no el del DUA. La proforma del recinto queda estimada hasta que llegue la factura del mismo movimiento. La Ley 6946 y el IVA de aduana van por línea.</small></div>
+                        <div class="col-12"><button class="btn btn-outline-primary" disabled="@(_actual.Estado is 6 or 8)" title="@(_actual.Estado is 6 or 8 ? "La importación está cerrada o anulada: ya no admite costos." : null)" @onclick="AgregarCosto">Agregar costo</button><small class="text-secondary ms-2">Se reparte por valor de mercancía. Un flete en dólares usa el tipo de cambio de esa factura, no el del DUA. La proforma del recinto queda estimada hasta que llegue la factura del mismo movimiento. La Ley 6946 y el IVA de aduana van por línea.</small></div>
                         @if (_actual.Costos.Count > 0)
                         {
                             <div class="col-12"><ul class="list-unstyled small mb-0">@foreach (var c in _actual.Costos) { <li>@c.Descripcion · ₡@Formato.Importe(c.MontoCapitalizable) @if (c.EsEstimado) { <span class="badge text-bg-warning">Estimado, mov. @c.MovimientoRecinto</span> }</li> }</ul></div>
