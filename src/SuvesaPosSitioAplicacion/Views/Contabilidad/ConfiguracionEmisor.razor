@@ -203,18 +203,20 @@
         if (_idSucursal == 0) return;
 
         _cargando = true;
-        _estado = await Respuestas.DatoAsync(
+        var estado = await Respuestas.DatoAsync(
             await Contabilidad.EstadoActivacion(_idEmpresa, _idEmisor == 0 ? null : _idEmisor, _idSucursal),
             "consultar el estado de activación de Contabilidad");
+        _estado = estado;
         _cargando = false;
 
         if (_idEmisor > 0)
         {
             await ContextoContabilidad.ResolverAsync(_idEmpresa, _idEmisor, _idSucursal);
-            if (_estado?.IdLibroContable is > 0)
+            // Se usa la copia local: otro cambio de selección puede dejar _estado en null mientras se espera al API (UAT #45).
+            if (estado?.IdLibroContable is > 0 and var idLibro)
             {
                 _cuentasUso = await Respuestas.DatoAsync(await Contabilidad.ObtenerCuentasUso(_idEmisor), "consultar las cuentas de uso") ?? new CuentasUsoContableDTO { IdEmisor = _idEmisor };
-                var cuentas = await Respuestas.DatoAsync(await Contabilidad.ListarCuentas(_estado.IdLibroContable.Value), "consultar el catálogo");
+                var cuentas = await Respuestas.DatoAsync(await Contabilidad.ListarCuentas(idLibro), "consultar el catálogo");
                 _cuentasMovimiento = cuentas?.Where(c => c.PermiteMovimiento == true).OrderBy(c => c.Codigo).ToList() ?? new();
             }
         }
