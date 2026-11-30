@@ -11,7 +11,14 @@
 <AppModal @ref="_modal" Titulo="Estatus contable" MostrarCancelar="true" TextoCancelar="Cerrar">
     @if (_estatus.Count == 0)
     {
-        <p class="text-secondary mb-0">Este documento no ha generado eventos contables (puede que la contabilidad no esté activa en su sucursal).</p>
+        @if (NoAceptado)
+        {
+            <p class="text-secondary mb-0">Hacienda no aceptó este documento (estado: @EstadoHacienda): no genera póliza hasta que se acepte. Reintente la emisión desde sus opciones fiscales.</p>
+        }
+        else
+        {
+            <p class="text-secondary mb-0">Este documento no ha generado eventos contables (puede que la contabilidad no esté activa en su sucursal).</p>
+        }
     }
     else
     {
@@ -35,6 +42,9 @@
 @code {
     [Parameter, EditorRequired] public string Modulo { get; set; } = "";
     [Parameter, EditorRequired] public string Id { get; set; } = "";
+    /// <summary>Estado del comprobante en Hacienda, si el documento es electrónico: explica por qué no hay póliza cuando no fue aceptado.</summary>
+    [Parameter] public string? EstadoHacienda { get; set; }
+    private bool NoAceptado => !string.IsNullOrWhiteSpace(EstadoHacienda) && !EstadoHacienda.StartsWith("Aceptado", StringComparison.OrdinalIgnoreCase);
     [Parameter] public string Clase { get; set; } = "btn btn-sm btn-link p-0";
 
     private AppModal _modal = default!;
