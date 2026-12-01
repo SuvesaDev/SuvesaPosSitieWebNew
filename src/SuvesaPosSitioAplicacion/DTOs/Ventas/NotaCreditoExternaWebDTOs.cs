@@ -56,6 +56,8 @@ public sealed class ValidacionNotaCreditoExternaWebDTO
 {
     public bool Valido { get; set; }
     public List<string> Errores { get; set; } = new();
+    /// <summary>Avisos que no impiden la nota (p. ej. la firma de la factura no se pudo verificar).</summary>
+    public List<string> Advertencias { get; set; } = new();
     /// <summary>La clave ya es un comprobante electrónico de este sistema: su nota se hace desde Devoluciones.</summary>
     public string? Bloqueo { get; set; }
     public string Clave { get; set; } = string.Empty;

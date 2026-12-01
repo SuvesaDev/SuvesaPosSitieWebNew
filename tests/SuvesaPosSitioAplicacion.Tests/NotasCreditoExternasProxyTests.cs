@@ -48,7 +48,7 @@ public sealed class NotasCreditoExternasProxyTests
     public async Task Validar_EnviaLosDosXmlYLeeLosCandidatos()
     {
         var (proxy, handler) = Nuevo("""
-            {"status":0,"responses":{"valido":true,"errores":[],"bloqueo":null,"clave":"506","tipoDocumento":"01","consecutivo":"00100001010000000725",
+            {"status":0,"responses":{"valido":true,"errores":[],"advertencias":["No se pudo verificar la firma de la factura en este servidor."],"bloqueo":null,"clave":"506","tipoDocumento":"01","consecutivo":"00100001010000000725",
               "fechaEmision":"2026-01-16T07:23:22","receptorIdentificacion":"3101054264","receptorNombre":"CLIENTE SA","totalOrigen":2260.00,"totalImpuesto":260.00,
               "acreditadoPrevio":0,"disponible":2260.00,
               "lineas":[{"numeroLinea":1,"codigoCabys":"2331100000100","detalle":"Alimento","unidadMedida":"Unid","cantidad":2.0,"precioUnitario":1000.00,"subTotal":2000.00,"tarifa":13,"montoImpuesto":260.00,"montoTotalLinea":2260.00,"cantidadAcreditadaPrevia":0.5,"cantidadDisponible":1.5}],
@@ -66,6 +66,7 @@ public sealed class NotasCreditoExternasProxyTests
         Assert.Contains("\"idSucursal\":3", handler.Cuerpo);
         var v = r.Responses!;
         Assert.True(v.Valido);
+        Assert.Single(v.Advertencias);
         Assert.Equal(2260.00m, v.Disponible);
         Assert.Equal(2, v.ClientesCandidatos.Count);
         Assert.False(v.ClientesCandidatos[1].Activo);
