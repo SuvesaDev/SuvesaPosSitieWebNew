@@ -67,7 +67,7 @@
     </div>
 </AppModal>
 
-<AppBuscadorArticulo @ref="_buscador" AlElegir="ElegirArticulo" />
+<AppBuscadorArticulo @ref="_buscador" AlElegir="ElegirArticulo" AlCerrar="ReabrirDesdeBuscador" />
 
 @code {
     /// <summary>Datos con los que se abre. En facturación vienen el cliente y, si hay uno, el artículo.</summary>
@@ -94,10 +94,25 @@
         _descripcion = _nota = _textoCliente = null;
         _cantidad = 0m;
         _clientes = new();
+        _buscando = false;
         await _modal.MostrarAsync();
     }
 
-    private Task BuscarArticulo() => _buscador.AbrirAsync();
+    private bool _buscando;
+
+    private Task BuscarArticulo()
+    {
+        _buscando = true;
+        return _buscador.AbrirAsync();
+    }
+
+    /// <summary>Bootstrap oculta el modal de abajo cuando se abre el buscador encima: al cerrarse el buscador se vuelve a mostrar este.</summary>
+    private async Task ReabrirDesdeBuscador()
+    {
+        if (!_buscando) return;
+        _buscando = false;
+        await _modal.MostrarAsync();
+    }
     private void QuitarArticulo() { _idInventario = null; _producto = null; }
     private void QuitarCliente() { _idCliente = null; _nombreCliente = null; }
 
