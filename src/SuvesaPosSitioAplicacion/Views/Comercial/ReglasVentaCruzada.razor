@@ -68,7 +68,7 @@
     </div>
 </AppModal>
 
-<AppBuscadorArticulo @ref="_buscador" AlElegir="ElegirArticulo" />
+<AppBuscadorArticulo @ref="_buscador" AlElegir="ElegirArticulo" AlCerrar="ReabrirDesdeBuscador" />
 
 @code {
     private const string Codigo = "COMERCIAL.VENTA_CRUZADA";
@@ -99,6 +99,7 @@
     {
         (_tipoOrigen, _tipoComplemento) = (TipoComplemento.Articulo, TipoComplemento.Articulo);
         (_idOrigen, _idComplemento, _nombreOrigen, _nombreComplemento) = (null, null, null, null);
+        _buscando = false;
         await _modal.MostrarAsync();
     }
 
@@ -141,10 +142,21 @@
         else (_idComplemento, _nombreComplemento) = (id, nombre);
     }
 
+    private bool _buscando;
+
     private Task BuscarArticulo(bool origen)
     {
         _eligiendoOrigen = origen;
+        _buscando = true;
         return _buscador.AbrirAsync();
+    }
+
+    /// <summary>Bootstrap oculta el modal de abajo cuando se abre el buscador encima: al cerrarse el buscador se vuelve a mostrar este.</summary>
+    private async Task ReabrirDesdeBuscador()
+    {
+        if (!_buscando) return;
+        _buscando = false;
+        await _modal.MostrarAsync();
     }
 
     private void ElegirArticulo(InventarioDTO articulo)
