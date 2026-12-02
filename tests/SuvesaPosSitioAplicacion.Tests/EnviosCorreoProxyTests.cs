@@ -7,7 +7,7 @@ using SuvesaPosSitioAplicacion.Security;
 
 namespace SuvesaPosSitioAplicacion.Tests;
 
-/// <summary>Reenvío de la bandeja de correo: sin correo nuevo no manda cuerpo; con correo nuevo manda solo ese campo.</summary>
+/// <summary>Bandeja de correo: el reenvío sin correo nuevo no manda cuerpo, con correo nuevo manda solo ese campo, y el listado envía el receptor.</summary>
 public sealed class EnviosCorreoProxyTests
 {
     private sealed class Captura : HttpMessageHandler
@@ -51,6 +51,18 @@ public sealed class EnviosCorreoProxyTests
         var (proxy, h) = Nuevo();
         await proxy.Reenviar("CLAVE1", "nuevo@x.com; otro@y.com");
         Assert.Contains("\"destinatarios\":\"nuevo@x.com; otro@y.com\"", h.Cuerpo);
+    }
+
+    [Fact]
+    public async Task Listar_EnviaElReceptorEscapado_SoloSiLoHay()
+    {
+        var (proxy, h) = Nuevo();
+
+        await proxy.Listar(null, null, null, null, null, 1, 50, " Peña & Hijos ");
+        Assert.Contains("receptor=Pe%C3%B1a%20%26%20Hijos", h.Ruta);
+
+        await proxy.Listar(null, null, null, null, null, 1, 50);
+        Assert.DoesNotContain("receptor=", h.Ruta);
     }
 
     private sealed class SesionFalsa : IContextoSesion
