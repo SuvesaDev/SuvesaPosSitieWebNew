@@ -19,7 +19,7 @@
     muestra "Facturas de crédito" en Cobrar. El monto siempre es el saldo
     completo; una factura puede aparecer en varias boletas. *@
 
-<AppPantalla Pantalla="@Titulo" Codigo="VENTAS.TRAMITE_COBRO" Nivel="NivelPantalla.Escritorio">
+<AppPantalla Pantalla="@Titulo" Codigo="VENTAS.TRAMITE_DE_COBRO" Nivel="NivelPantalla.Escritorio">
     <ChildContent>
         <ul class="nav nav-tabs mb-3">
             <li class="nav-item"><button class="nav-link @(_tab == "nueva" ? "active" : null)" @onclick='() => _tab = "nueva"'>Nueva boleta</button></li>

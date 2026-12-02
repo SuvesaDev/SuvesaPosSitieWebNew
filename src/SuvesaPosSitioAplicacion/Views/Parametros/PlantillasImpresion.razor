@@ -11,7 +11,7 @@
 @inject IManejadorRespuestas Respuestas
 @inject IServicioDialogos Dialogos
 
-<AppPantalla Pantalla="@Titulo" Codigo="PARAMETROS.PLANTILLAS_IMPRESION" Nivel="NivelPantalla.Escritorio">
+<AppPantalla Pantalla="@Titulo" Codigo="PARAMETROS.PLANTILLAS_DE_IMPRESION" Nivel="NivelPantalla.Escritorio">
     <Acciones>
         <button class="btn btn-sm btn-primary" @onclick="Nueva" disabled="@(_idEmisor <= 0 || _tipo <= 0)">Nueva plantilla</button>
         <button class="btn btn-sm btn-outline-secondary" @onclick="Cargar"><i class="bi bi-arrow-clockwise"></i></button>
