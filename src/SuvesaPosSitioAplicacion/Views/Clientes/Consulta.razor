@@ -1849,6 +1849,10 @@
     {
         if (_edicion is null) return;
         _datosSucursalEdicion.IdCliente = _edicion.Identificacion;
+        // Vacío es «borrado a propósito» (null, para el API, es «no traje el dato» y conserva lo guardado).
+        _datosSucursalEdicion.Telefono ??= string.Empty;
+        _datosSucursalEdicion.Email ??= string.Empty;
+        _datosSucursalEdicion.Contacto ??= string.Empty;
         _edicion.DatosSucursal ??= new List<ClienteDatosSucursalDTO>();
 
         if (_datosSucursalOriginal is not null)
