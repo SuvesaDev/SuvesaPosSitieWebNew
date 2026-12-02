@@ -37,6 +37,10 @@ public sealed class FacturaCreditoWebDTO
     public decimal PagosAplicados { get; set; }
     public decimal SaldoActual { get; set; }
     public string? EstadoMh { get; set; }
+    /// <summary>Sucursal del cliente a la que se facturó (<c>Venta.IdClienteSucursal</c>); null si la factura no es de una sucursal.</summary>
+    public long? IdClienteSucursal { get; set; }
+    /// <summary>Texto de la sucursal: «Sucursal — Nombre comercial». Null si no tiene.</summary>
+    public string? SucursalCliente { get; set; }
 }
 
 /// <summary>Comando de cobro de facturas de crédito.</summary>

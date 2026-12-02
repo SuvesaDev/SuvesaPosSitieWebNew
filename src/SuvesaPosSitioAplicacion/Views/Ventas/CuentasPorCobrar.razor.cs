@@ -58,6 +58,8 @@ public partial class CuentasPorCobrar
     private string _modo = "preventas";
     private CreditoClienteWebDTO? _credito;
     private List<FacturaCreditoWebDTO> _facturasCredito = new();
+    /// <summary>La columna «Sucursal» solo sale si alguna factura del cliente es de una sucursal; con clientes sin sucursales no estorba.</summary>
+    private bool HaySucursalesEnCredito => _facturasCredito.Any(f => !string.IsNullOrWhiteSpace(f.SucursalCliente));
     private readonly HashSet<long> _selCredito = new();
     private decimal _aCobrarCredito, _entregadoCredito;
     /// <summary>Descuento por pronto pago de cada factura de crédito (si es elegible) y las que el cajero decidió aplicar.</summary>
