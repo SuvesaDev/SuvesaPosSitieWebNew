@@ -23,7 +23,7 @@
                 <div class="col-6 col-md-2"><label class="form-label" for="moneda">Moneda</label><select id="moneda" class="form-select" @bind="_moneda"><option value="1">Colones</option><option value="2">Dólares</option></select></div>
                 <div class="col-6 col-md-2"><label class="form-label" for="banco">Banco</label><select id="banco" class="form-select" @bind="_banco" @bind:after="CargarCuentasBanco"><option value="0">Seleccione...</option>@foreach (var b in _bancos) { <option value="@b.Id">@b.Banco</option> }</select></div>
                 <div class="col-12 col-md-4"><label class="form-label" for="cuenta">Cuenta bancaria</label><select id="cuenta" class="form-select" disabled="@(_banco == 0)" @bind="_cuenta"><option value="">Seleccione...</option>@foreach (var c in _cuentasBanco) { <option value="@c.Numero">@c.Numero · @c.Moneda</option> }</select></div>
-                <div class="col-6 col-md-2"><label class="form-label" for="destino">Cuenta destino</label><select id="destino" class="form-select" disabled="@(_cuentasProveedor.Count == 0)" @bind="_cuentaDestino"><option value="">Seleccione...</option>@foreach (var c in _cuentasProveedor) { <option value="@c.NumCuenta">@c.NumCuenta · @c.Banco</option> }</select></div>
+                <div class="col-6 col-md-2"><label class="form-label" for="destino">Cuenta destino</label><select id="destino" class="form-select" disabled="@(_cuentasProveedor.Count == 0)" @bind="_cuentaDestino"><option value="0">Seleccione...</option>@foreach (var c in _cuentasProveedor) { <option value="@c.IdCuenta">@c.NumCuenta · @c.Banco</option> }</select></div>
                 <div class="col-12 col-md-4"><label class="form-label" for="observaciones">Observaciones</label><InputText id="observaciones" class="form-control" @bind-Value="_observaciones" /></div>
             </div></div></div>
             @if (_proveedor is null) { <p class="text-secondary text-center py-5">Seleccione un proveedor para ver sus facturas pendientes.</p> }
@@ -36,7 +36,7 @@
     private sealed class LineaAbono { public required FacturasPendientesPagoDTO Factura { get; init; } public decimal Saldo => Formato.AImporte(Factura.SaldoActual ?? 0); public decimal Abono { get; set; } }
     private readonly List<BuscarProveedorPendientesDTO> _proveedores = new(); private readonly List<LineaAbono> _lineas = new();
     private readonly List<EntidadesBancariasDTO> _bancos = new(); private readonly List<CuentaBancariaDTO> _cuentasBanco = new(); private readonly List<CuentaBancariaProveedorDTO> _cuentasProveedor = new();
-    private AppDesbloqueoClave? _bloqueo; private BuscarProveedorPendientesDTO? _proveedor; private long _idProveedor; private DateTime _fecha = DateTime.Today; private string? _recibo, _observaciones; private string _cuenta = string.Empty; private int _banco; private string _cuentaDestino = string.Empty; private int _moneda = 1; private decimal _tipoCambio = 1; private bool _cargando, _guardando;
+    private AppDesbloqueoClave? _bloqueo; private BuscarProveedorPendientesDTO? _proveedor; private long _idProveedor; private DateTime _fecha = DateTime.Today; private string? _recibo, _observaciones; private string _cuenta = string.Empty; private int _banco; private long _cuentaDestino; private int _moneda = 1; private decimal _tipoCambio = 1; private bool _cargando, _guardando;
     private bool Bloqueada => _bloqueo is null || !_bloqueo.Desbloqueado; private decimal TotalAbono => _lineas.Sum(l => Math.Min(l.Abono, l.Saldo)); private bool HayAbonos => TotalAbono > 0;
     private async Task AlDesbloquear(bool _) => await Cargar();
     private async Task Cargar()
@@ -46,7 +46,7 @@
         var datos = await Respuestas.DatoAsync(await Api.ObtenerDeudas(), "consultar las cuentas por pagar");
         _proveedores.Clear(); _proveedores.AddRange(datos ?? Array.Empty<BuscarProveedorPendientesDTO>());
         _proveedor = null; _idProveedor = 0; _lineas.Clear();
-        _cuentasProveedor.Clear(); _cuentaDestino = string.Empty;
+        _cuentasProveedor.Clear(); _cuentaDestino = 0;
 
         var bancos = await Respuestas.DatoAsync(await Caja.Bancos(), "consultar los bancos");
         _bancos.Clear(); _bancos.AddRange(bancos ?? Array.Empty<EntidadesBancariasDTO>());
@@ -74,48 +74,28 @@
         _lineas.Clear();
         _lineas.AddRange((_proveedor?.Facturas ?? Array.Empty<FacturasPendientesPagoDTO>()).Select(f => new LineaAbono { Factura = f }));
 
-        _cuentasProveedor.Clear(); _cuentaDestino = string.Empty;
+        _cuentasProveedor.Clear(); _cuentaDestino = 0;
         if (_proveedor is null) return;
         var proveedor = await Respuestas.DatoAsync(await Proveedores.Uno((int)_proveedor.IdProveedor), "consultar el proveedor");
         _cuentasProveedor.AddRange(proveedor?.CuentasBancariasProveedors ?? Array.Empty<CuentaBancariaProveedorDTO>());
     }
     private async Task Guardar()
     {
-        if (_guardando) return;     // un segundo clic mientras el primero espera la confirmación o la respuesta no registra otro pago
-        if (_proveedor is null || _banco <= 0 || string.IsNullOrEmpty(_cuentaDestino) || string.IsNullOrWhiteSpace(_cuenta) || string.IsNullOrWhiteSpace(_recibo)) { await Dialogos.InformarAsync("Complete recibo, banco, cuenta bancaria y cuenta destino antes de registrar."); return; }
+        if (_guardando) return;     // un segundo clic mientras espera la confirmación o la respuesta no registra otro pago
+        if (_proveedor is null || _banco <= 0 || _cuentaDestino <= 0 || string.IsNullOrWhiteSpace(_cuenta) || string.IsNullOrWhiteSpace(_recibo)) { await Dialogos.InformarAsync("Complete recibo, banco, cuenta bancaria y cuenta destino antes de registrar."); return; }
         if (_lineas.Any(l => l.Abono < 0 || l.Abono > l.Saldo)) { await Dialogos.InformarAsync("Cada abono debe estar entre cero y el saldo pendiente de su factura."); return; }
         _guardando = true;
         try
         {
-            if (!await Dialogos.ConfirmarAsync("¿Desea registrar el abono al proveedor?", "Registrar abono", "Registrar")) return;
-            await GuardarConfirmadoAsync();
-        }
-        finally { _guardando = false; }
-    }
-
-    private async Task GuardarConfirmadoAsync()
-    {
+        if (!await Dialogos.ConfirmarAsync("¿Desea registrar el abono al proveedor?", "Registrar abono", "Registrar")) return;
         _fecha = await RelojEquipo.HoyAsync();
-        var abono = new AbonoCuentaPagarReciboDTO { Documento = 0, TipoDocumento = "ABONO", CuentaBancaria = _cuenta, CodigoBanco = _banco, SaldoCuenta = 0, Monto = (double)TotalAbono, SaldoActual = 0, Fecha = _fecha, Recibo = _recibo, CedulaUsuario = Sesion.Usuario, CodProveedor = (int)_proveedor.IdProveedor, CodMoneda = _moneda, TipoCambio = (double)_tipoCambio, CuentaDestino = CuentaDestinoNumerica(), Observaciones = ObservacionesConCuentaDestino(), IdSucursal = Sesion.IdSucursal, Detalle = _lineas.Where(l => l.Abono > 0).Select(l => new DetalleAbonoCuentaPagarDTO { Factura = l.Factura.IdFactura, CodProveedor = (int)_proveedor.IdProveedor, MontoFactura = l.Factura.MontoFactura, SaldoAnt = (double)l.Saldo, Abono = (double)l.Abono, AbonoSuMoneda = (double)l.Abono, SaldoActual = (double)(l.Saldo - l.Abono), IdCompra = l.Factura.IdFactura }).ToList() };
+        var abono = new AbonoCuentaPagarReciboDTO { Documento = 0, TipoDocumento = "ABONO", CuentaBancaria = _cuenta, CodigoBanco = _banco, SaldoCuenta = 0, Monto = (double)TotalAbono, SaldoActual = 0, Fecha = _fecha, Recibo = _recibo, CedulaUsuario = Sesion.Usuario, CodProveedor = (int)_proveedor.IdProveedor, CodMoneda = _moneda, TipoCambio = (double)_tipoCambio, CuentaDestino = _cuentaDestino, Observaciones = _observaciones, IdSucursal = Sesion.IdSucursal, Detalle = _lineas.Where(l => l.Abono > 0).Select(l => new DetalleAbonoCuentaPagarDTO { Factura = l.Factura.IdFactura, CodProveedor = (int)_proveedor.IdProveedor, MontoFactura = l.Factura.MontoFactura, SaldoAnt = (double)l.Saldo, Abono = (double)l.Abono, AbonoSuMoneda = (double)l.Abono, SaldoActual = (double)(l.Saldo - l.Abono), IdCompra = l.Factura.IdFactura }).ToList() };
         var creado = await Respuestas.DatoAsync(await Api.CrearAbono(abono), "registrar el abono al proveedor"); if (creado is null) return;
         Dialogos.Exito("Abono registrado correctamente.");
         if (creado.IdAbonocpagar > 0 && await Dialogos.ConfirmarAsync("¿Imprimir el recibo de pago?", "Impresión"))
             await JS.InvokeVoidAsync("open", $"/documentos/recibo-pago/{creado.IdAbonocpagar}/pdf", "_blank");
         _recibo = _observaciones = null; await Cargar();
-    }
-
-    /// <summary>La cuenta destino del abono se guarda como número: el IBAN (CR...) no cabe, así que va su posición en la lista del proveedor y el número completo en las observaciones.</summary>
-    private long CuentaDestinoNumerica()
-    {
-        if (long.TryParse(_cuentaDestino, out var numero) && numero > 0) return numero;
-        var posicion = _cuentasProveedor.FindIndex(c => c.NumCuenta == _cuentaDestino);
-        return posicion + 1;
-    }
-
-    private string? ObservacionesConCuentaDestino()
-    {
-        if (long.TryParse(_cuentaDestino, out _)) return _observaciones;
-        var destino = $"Cuenta destino: {_cuentaDestino}";
-        return string.IsNullOrWhiteSpace(_observaciones) ? destino : $"{_observaciones} | {destino}";
+        }
+        finally { _guardando = false; }
     }
 }
