@@ -25,7 +25,7 @@
         <fieldset disabled="@Bloqueada" class="border-0 p-0 m-0">
         @if (_editando)
         {
-            <div class="alert alert-info mb-3">Editando arqueo <strong>#@_idArqueoEditando</strong>.</div>
+            <div class="alert alert-info mb-3">Editando arqueo <strong>#@_idArqueoEditando</strong>. Es una corrección de un arqueo ya registrado: solo la hace un supervisor y queda registrada con su motivo.</div>
         }
         <div class="seepos-caja">
             <div class="card mb-3"><div class="card-header"><strong>Apertura de caja</strong></div><div class="card-body"><div class="row g-3 align-items-end">
@@ -44,6 +44,10 @@
                     }
                 }
                 <div class="col-12 col-md-4"><label class="form-label" for="observaciones">Observaciones</label><InputText id="observaciones" class="form-control" @bind-Value="_observaciones" /></div>
+                @if (_editando)
+                {
+                    <div class="col-12"><label class="form-label" for="motivoEdicion">Motivo de la corrección <span class="text-danger">*</span></label><InputText id="motivoEdicion" class="form-control" placeholder="Por qué se corrige el conteo (obligatorio)" @bind-Value="_motivoEdicion" /></div>
+                }
             </div></div></div>
 
             <div class="row g-3">
@@ -170,6 +174,7 @@
     private long _idArqueoEditando;
     private int _idAperturaEditando;
     private string? _cajeroEditando;
+    private string? _motivoEdicion;
 
     private HxModal _modalBuscar = default!;
     private readonly List<ArqueoCajaFiltroResultadoDTO> _encontradas = new();
@@ -262,7 +267,7 @@
 
     private void CancelarEdicion()
     {
-        _editando = false; _idArqueoEditando = 0; _idAperturaEditando = 0; _cajeroEditando = null;
+        _editando = false; _idArqueoEditando = 0; _idAperturaEditando = 0; _cajeroEditando = null; _motivoEdicion = null;
         _idApertura = 0; _aperturaSeleccionada = null; _observaciones = null;
         _tarjetaCol = _tarjetaDol = 0;
         foreach (var t in _tarjetas) t.Monto = 0;
@@ -284,6 +289,7 @@
     private async Task Guardar()
     {
         if (!_editando && _aperturaSeleccionada is null) { await Dialogos.InformarAsync("Seleccione una apertura para continuar."); return; }
+        if (_editando && (_motivoEdicion?.Trim().Length ?? 0) < 5) { await Dialogos.InformarAsync("Indique el motivo de la corrección del arqueo (al menos 5 caracteres)."); return; }
         if (!await Dialogos.ConfirmarAsync(_editando ? "¿Desea guardar los cambios de este arqueo?" : "¿Desea registrar este arqueo de caja?", _editando ? "Guardar cambios" : "Registrar arqueo", "Guardar")) return;
         _guardando = true;
         var arqueo = new ArqueoCajaDTO
@@ -291,7 +297,7 @@
             Id = _editando ? _idArqueoEditando : 0,
             IdApertura = _editando ? _idAperturaEditando : _idApertura,
             Cajero = _editando ? _cajeroEditando : _aperturaSeleccionada!.Nombre,
-            Fecha = (await RelojEquipo.AhoraAsync()).ToString("yyyy-MM-dd"), Observaciones = _observaciones,
+            Fecha = (await RelojEquipo.AhoraAsync()).ToString("yyyy-MM-dd"), Observaciones = _observaciones, MotivoEdicion = _editando ? _motivoEdicion?.Trim() : null,
             EfectivoColones = (double)EfectivoColones, EfectivoDolares = (double)EfectivoDolares,
             TarjetaColones = (double)_tarjetaCol, TarjetaDolares = (double)_tarjetaDol,
             TipoCambioD = (double)_tipoCambio, Total = (double)Total,

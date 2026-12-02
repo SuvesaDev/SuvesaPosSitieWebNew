@@ -21,6 +21,8 @@ public sealed class ConciliacionCajaWebDTO
     public bool TieneArqueo { get; set; }
     /// <summary>TotalCajero − TotalEsperado. Positivo = sobrante, negativo = faltante. Null si no hay arqueo.</summary>
     public decimal? Diferencia { get; set; }
+    /// <summary>Avisos del API antes de fiarse de la cifra (p. ej. un efectivo esperado negativo, que es imposible).</summary>
+    public List<string> Avisos { get; set; } = new();
 }
 
 /// <summary>Resultado de cerrar una caja desde la conciliación (SANEAMIENTO Fase 8.4).</summary>

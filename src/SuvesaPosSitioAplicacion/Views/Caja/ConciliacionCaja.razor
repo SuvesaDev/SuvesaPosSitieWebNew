@@ -43,6 +43,13 @@
         }
         else if (_datos is not null)
         {
+            @if (_datos.Avisos.Count > 0)
+            {
+                <div class="alert alert-danger">
+                    <div class="fw-semibold mb-1"><i class="bi bi-exclamation-octagon-fill me-1"></i>Revise antes de cerrar:</div>
+                    <ul class="mb-0">@foreach (var aviso in _datos.Avisos) { <li>@aviso</li> }</ul>
+                </div>
+            }
             <div class="row g-3 mb-3">
                 <div class="col-6 col-md-3">
                     <div class="border rounded p-3 h-100">
