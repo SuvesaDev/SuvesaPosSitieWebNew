@@ -25,7 +25,7 @@
         <fieldset disabled="@Bloqueada" class="border-0 p-0 m-0">
         @if (_editando)
         {
-            <div class="alert alert-info mb-3">Editando arqueo <strong>#@_idArqueoEditando</strong>.</div>
+            <div class="alert alert-info mb-3">Editando arqueo <strong>#@_idArqueoEditando</strong>. Es una corrección de un arqueo ya registrado: solo la hace un supervisor y queda registrada con su motivo.</div>
         }
         <div class="seepos-caja">
             <div class="card mb-3"><div class="card-header"><strong>Apertura de caja</strong></div><div class="card-body"><div class="row g-3 align-items-end">
@@ -44,6 +44,10 @@
                     }
                 }
                 <div class="col-12 col-md-4"><label class="form-label" for="observaciones">Observaciones</label><InputText id="observaciones" class="form-control" @bind-Value="_observaciones" /></div>
+                @if (_editando)
+                {
+                    <div class="col-12"><label class="form-label" for="motivoEdicion">Motivo de la corrección <span class="text-danger">*</span></label><InputText id="motivoEdicion" class="form-control" placeholder="Por qué se corrige el conteo (obligatorio)" @bind-Value="_motivoEdicion" /></div>
+                }
             </div></div></div>
 
             <div class="row g-3">
@@ -59,17 +63,11 @@
                     </div>
                     <div class="col-6">
                         <label class="form-label" for="tarjetaCol">Tarjetas colones</label><InputNumber id="tarjetaCol" class="form-control text-end" min="0" @bind-Value="_tarjetaCol" />
-                        @if (_referencia is not null) { <div class="form-text">Sistema: @Formato.Importe(_referencia.Colones.Tarjetas)</div> }
                     </div>
                     <div class="col-6">
                         <label class="form-label" for="tarjetaDol">Tarjetas dólares</label><InputNumber id="tarjetaDol" class="form-control text-end" min="0" @bind-Value="_tarjetaDol" />
-                        @if (_referencia is not null) { <div class="form-text">Sistema: @Formato.Importe(_referencia.Dolares.Tarjetas)</div> }
                     </div>
                     <div class="col-12"><p class="small text-secondary mb-0">Cheques y depósitos no se cuentan aquí: se registran y confirman en el módulo de Depósitos y se ven en el cierre.</p></div>
-                    @if (_referencia is not null && (_referencia.Colones.PreDepositos > 0 || _referencia.Dolares.PreDepositos > 0))
-                    {
-                        <div class="col-12"><p class="small mb-0">Pre-depósitos enviados en esta apertura: <strong>₡ @Formato.Importe(_referencia.Colones.PreDepositos)</strong> · <strong>$ @Formato.Importe(_referencia.Dolares.PreDepositos)</strong></p></div>
-                    }
                     <div class="col-6"><label class="form-label">Tipo de cambio (dólar)</label><input class="form-control text-end" value="@_tipoCambio.ToString("N2")" disabled /></div>
                     <div class="col-12 border-top pt-3 d-flex justify-content-between"><span>Total arqueado</span><strong>@Formato.Importe(Total)</strong></div>
                     @if (DolaresDeclarados > 0)
@@ -98,16 +96,14 @@
                         }
                     </div>
                 </div>
-                @* "Documentos del sistema" se quitó de la vista de arqueo (es información
-                   para el cierre, no para el conteo del cajero). _documentos se sigue
-                   cargando por si se necesita en el envío. *@
+                @* Arqueo ciego: ningún dato del sistema (documentos, esperados, fondo) se muestra ni se consulta aquí. *@
             </div>
         </div>
         </fieldset>
     </ChildContent>
 </AppPantalla>
 
-<ModalPreDeposito @ref="_modalPreDeposito" Apertura="_aperturaSeleccionada" ClaveInterna="@Clave" AlRegistrado="ActualizarReferencia" />
+<ModalPreDeposito @ref="_modalPreDeposito" Apertura="_aperturaSeleccionada" ClaveInterna="@Clave" />
 
 <HxModal @ref="_modalBuscar" Title="Buscar arqueos" Size="ModalSize.Large">
     <BodyTemplate>
@@ -155,13 +151,12 @@
         if (desbloqueado) await CargarAperturas();
         await InvokeAsync(StateHasChanged);
     }
-    // Lo que el cajero cuenta con el datáfono: se digita, no se calcula. El sistema solo da la referencia.
+    // Lo que el cajero cuenta con el datáfono: se digita, no se calcula.
     private decimal _tarjetaCol, _tarjetaDol;
     private bool _verDetalleTarjetas;
     private ModalPreDeposito _modalPreDeposito = default!;
-    private ArqueoReferenciaSistemaWebDTO? _referencia;
     private string? Clave => _bloqueo?.ClaveValidada;
-    // Apertura cuyo detalle del sistema se está mostrando (la elegida o la que se edita).
+    // Apertura elegida o la que se edita.
     private long _idAperturaActiva => _editando ? _idAperturaEditando : _idApertura;
     // Se toma del API (mismo tipo de cambio que usa el resto de la aplicacion,
     // /moneda/ObtenerTipoCambio) al cargar; si no responde, 1 es el valor mas
@@ -176,16 +171,14 @@
     private decimal DolaresDeclarados => EfectivoDolares + _tarjetaDol;
     private decimal Total => CalculoArqueo.Total(ColonesDeclarados, DolaresDeclarados, _tipoCambio);
 
-    // Lo que el sistema tiene registrado durante esta apertura, para comparar
-    // contra lo que declara el cajero — el proposito real de un arqueo.
-    // "Documentos del sistema" ya no se muestra aquí (se movió a Conciliación de caja);
-    // se sigue consultando por si otro cálculo lo necesita.
-    private readonly List<OpcionesDePagoCierreCaja> _documentos = new();
+    // El arqueo es CIEGO: el cajero cuenta y declara sin ver lo que el sistema espera (ni fondo, ni tarjetas, ni documentos). La
+    // comparación (contado, esperado y diferencia) la ve el supervisor en Conciliación de caja y en el cierre.
 
     private bool _editando;
     private long _idArqueoEditando;
     private int _idAperturaEditando;
     private string? _cajeroEditando;
+    private string? _motivoEdicion;
 
     private HxModal _modalBuscar = default!;
     private readonly List<ArqueoCajaFiltroResultadoDTO> _encontradas = new();
@@ -232,24 +225,6 @@
     private async Task SeleccionarApertura()
     {
         _aperturaSeleccionada = _aperturas.FirstOrDefault(a => a.Napertura == _idApertura);
-        await CargarDetalleSistema(_idApertura);
-    }
-
-    private async Task CargarDetalleSistema(long numeroApertura)
-    {
-        _documentos.Clear(); _referencia = null;
-        if (numeroApertura <= 0) return;
-        var documentos = await Respuestas.DatoAsync(await Api.DocumentosDeApertura(numeroApertura), "consultar los documentos de la apertura");
-        _documentos.AddRange(documentos ?? Array.Empty<OpcionesDePagoCierreCaja>());
-        _referencia = await Respuestas.DatoAsync(await Api.ReferenciaSistemaArqueo(numeroApertura, Clave), "consultar lo registrado por el sistema");
-    }
-
-    // Tras registrar un pre-depósito se vuelve a pedir al API lo registrado: solo cambian las cifras
-    // «Sistema» y el resumen de pre-depósitos; lo que el cajero escribió queda intacto.
-    private async Task ActualizarReferencia()
-    {
-        if (_idAperturaActiva <= 0) return;
-        _referencia = await Respuestas.DatoAsync(await Api.ReferenciaSistemaArqueo(_idAperturaActiva, Clave), "consultar lo registrado por el sistema");
     }
 
     private Task AbrirPreDeposito() => _modalPreDeposito.AbrirAsync();
@@ -291,16 +266,14 @@
         _tarjetas.AddRange((arqueo.Tarjeta ?? new List<ArqueoTarjetaDTO>())
             .Select(t => new Tarjeta { Id = t.Id, IdTarjeta = t.IdTarjeta, Descripcion = t.TarjetaDescripcion, CodMoneda = t.CodMoneda ?? 0, Moneda = t.CodMoneda == 1 ? "Colones" : "Dólares", Monto = Formato.AImporte(t.Monto) }));
 
-        await CargarDetalleSistema(_idAperturaEditando);
         await _modalBuscar.HideAsync();
     }
 
     private void CancelarEdicion()
     {
-        _editando = false; _idArqueoEditando = 0; _idAperturaEditando = 0; _cajeroEditando = null;
+        _editando = false; _idArqueoEditando = 0; _idAperturaEditando = 0; _cajeroEditando = null; _motivoEdicion = null;
         _idApertura = 0; _aperturaSeleccionada = null; _observaciones = null;
         _tarjetaCol = _tarjetaDol = 0;
-        _documentos.Clear(); _referencia = null;
         foreach (var t in _tarjetas) t.Monto = 0;
         foreach (var e in _efectivo) e.Cantidad = 0;
         _ = CargarAperturas();
@@ -320,6 +293,7 @@
     private async Task Guardar()
     {
         if (!_editando && _aperturaSeleccionada is null) { await Dialogos.InformarAsync("Seleccione una apertura para continuar."); return; }
+        if (_editando && (_motivoEdicion?.Trim().Length ?? 0) < 5) { await Dialogos.InformarAsync("Indique el motivo de la corrección del arqueo (al menos 5 caracteres)."); return; }
         if (!await Dialogos.ConfirmarAsync(_editando ? "¿Desea guardar los cambios de este arqueo?" : "¿Desea registrar este arqueo de caja?", _editando ? "Guardar cambios" : "Registrar arqueo", "Guardar")) return;
         _guardando = true;
         var arqueo = new ArqueoCajaDTO
@@ -327,7 +301,7 @@
             Id = _editando ? _idArqueoEditando : 0,
             IdApertura = _editando ? _idAperturaEditando : _idApertura,
             Cajero = _editando ? _cajeroEditando : _aperturaSeleccionada!.Nombre,
-            Fecha = (await RelojEquipo.AhoraAsync()).ToString("yyyy-MM-dd"), Observaciones = _observaciones,
+            Fecha = (await RelojEquipo.AhoraAsync()).ToString("yyyy-MM-dd"), Observaciones = _observaciones, MotivoEdicion = _editando ? _motivoEdicion?.Trim() : null,
             EfectivoColones = (double)EfectivoColones, EfectivoDolares = (double)EfectivoDolares,
             TarjetaColones = (double)_tarjetaCol, TarjetaDolares = (double)_tarjetaDol,
             TipoCambioD = (double)_tipoCambio, Total = (double)Total,

@@ -21,6 +21,7 @@ public partial class EnviosCorreo
     private List<EmisorFiscalDTO> _emisores = new();
     private DateTime? _desde, _hasta;
     private string? _texto;
+    private string? _receptor;
     private int _paginaNum = 1;
     private bool _mostrarTablaLegada => false;
 
@@ -50,7 +51,8 @@ public partial class EnviosCorreo
             _idEmisor > 0 ? _idEmisor : null,
             _desde, _hasta?.AddDays(1).AddSeconds(-1),
             string.IsNullOrWhiteSpace(_texto) ? null : _texto,
-            _paginaNum, Tamano);
+            _paginaNum, Tamano,
+            string.IsNullOrWhiteSpace(_receptor) ? null : _receptor);
 
         _pagina = await Respuestas.DatoAsync(r, "consultar los envíos de correo") ?? new();
     }
