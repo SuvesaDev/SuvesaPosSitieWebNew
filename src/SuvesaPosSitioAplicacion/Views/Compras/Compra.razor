@@ -134,8 +134,8 @@
 
 <HxModal @ref="_modalBuscarCompras" Title="Buscar compras" Size="ModalSize.Large">
     <BodyTemplate>
-        <div class="row g-2 align-items-end mb-3"><div class="col-12 col-md-4"><label class="form-label">Factura</label><input class="form-control" @bind="_filtroFactura" /></div><div class="col-12 col-md-4"><label class="form-label">Proveedor</label><input class="form-control" @bind="_filtroProveedor" /></div><div class="col-12 col-md-4 d-grid"><button type="button" class="btn btn-outline-primary" @onclick="BuscarCompras">Buscar</button></div></div>
-        @if (_comprasEncontradas.Count == 0) { <p class="text-secondary text-center py-4">Use uno de los filtros para consultar compras.</p> }
+        <div class="row g-2 align-items-end mb-3"><div class="col-12 col-md-4"><label class="form-label">Factura</label><input class="form-control" @bind="_filtroFactura" @onkeydown="TeclaBuscarCompras" /></div><div class="col-12 col-md-4"><label class="form-label">Proveedor</label><input class="form-control" @bind="_filtroProveedor" @onkeydown="TeclaBuscarCompras" /></div><div class="col-12 col-md-4 d-grid"><button type="button" class="btn btn-outline-primary" disabled="@_buscandoCompras" @onclick="BuscarCompras">@(_buscandoCompras ? "Buscando…" : "Buscar")</button></div></div>
+        @if (_comprasEncontradas.Count == 0) { <p class="text-secondary text-center py-4">@(_busquedaComprasHecha ? "No se encontraron compras con esos filtros." : "Use uno de los filtros para consultar compras.")</p> }
         else { <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Factura</th><th>Proveedor</th><th>Fecha</th><th class="text-end">Total</th><th></th></tr></thead><tbody>@foreach (var compra in _comprasEncontradas) { <tr><td>@compra.Factura</td><td>@compra.NombreProveedor</td><td>@compra.Fecha</td><td class="text-end">@Formato.Importe(compra.TotalFactura)</td><td class="text-end"><button type="button" class="btn btn-sm btn-primary" @onclick="() => CargarCompra(compra.IdCompra)">Abrir</button></td></tr> }</tbody></table></div> }
     </BodyTemplate>
 </HxModal>
@@ -1123,10 +1123,20 @@
                 ListaPrecios = l.Precios.Select(p => new ListaArticulosPreciosDTO { Tarifa = p.Tarifa, Precio = (float)p.Precio }).ToList()
             }).ToList() ?? new();
 
-    private async Task AbrirBuscadorCompras() { _comprasEncontradas.Clear(); await _modalBuscarCompras.ShowAsync(); }
+    private async Task AbrirBuscadorCompras() { _comprasEncontradas.Clear(); _busquedaComprasHecha = false; await _modalBuscarCompras.ShowAsync(); }
+    private bool _buscandoCompras, _busquedaComprasHecha;
+    private async Task TeclaBuscarCompras(KeyboardEventArgs e) { if (e.Key == "Enter") await BuscarCompras(); }
     private async Task BuscarCompras()
     {
-        _comprasEncontradas = (await Respuestas.DatoAsync(await Api.Buscar(new FiltroFacturaCompras { Numero = _filtroFactura.Trim(), Proveedor = _filtroProveedor.Trim(), FechaDesde = string.Empty, FechaHasta = string.Empty }), "buscar compras"))?.OrderByDescending(c => c.IdCompra).ToList() ?? new();
+        if (_buscandoCompras) return;
+        if (string.IsNullOrWhiteSpace(_filtroFactura) && string.IsNullOrWhiteSpace(_filtroProveedor)) { await Dialogos.InformarAsync("Indique la factura o el proveedor para buscar."); return; }
+        _buscandoCompras = true; _busquedaComprasHecha = false;
+        try
+        {
+            _comprasEncontradas = (await Respuestas.DatoAsync(await Api.Buscar(new FiltroFacturaCompras { Numero = _filtroFactura.Trim(), Proveedor = _filtroProveedor.Trim(), FechaDesde = string.Empty, FechaHasta = string.Empty }), "buscar compras"))?.OrderByDescending(c => c.IdCompra).ToList() ?? new();
+            _busquedaComprasHecha = true;
+        }
+        finally { _buscandoCompras = false; }
     }
     private async Task CargarCompra(long id)
     {
