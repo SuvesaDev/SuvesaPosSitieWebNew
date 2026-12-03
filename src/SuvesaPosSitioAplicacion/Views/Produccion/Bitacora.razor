@@ -27,27 +27,81 @@
       <div class="col-md-3 d-grid"><button class="btn btn-primary" @onclick="CargarBitacora"><i class="bi bi-search me-1"></i>Filtrar</button></div>
     </div>
     <div class="seepos-produccion-tabla table-responsive"><table class="table table-sm align-middle mb-0">
-      <thead><tr><th>Fecha</th><th>Producto terminado</th><th>Lote</th><th class="text-end">Cantidad</th><th class="text-end">Costo insumos</th><th class="text-end">Costo artículo</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Fecha</th><th>Usuario</th><th>Producto terminado</th><th>Lote</th><th class="text-end">Cantidad</th><th class="text-end">Costo insumos</th><th class="text-end">Costo artículo</th><th>Estado</th><th></th></tr></thead>
       <tbody>
         @foreach (var p in _bitacora)
         {
           <tr class="@(p.Anulada ? "text-secondary text-decoration-line-through" : "")">
             <td>@p.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+            <td class="small">@(p.Usuario ?? "—")</td>
             <td><code>@p.CodArticuloTerminado</code> @p.DescripcionTerminado</td>
             <td>@p.NumeroLoteProducido</td>
             <td class="text-end">@p.CantidadProducida</td>
             <td class="text-end">@p.CostoTotalInsumos.ToString("N2")</td>
             <td class="text-end">@p.CostoUnitarioTerminado.ToString("N2")</td>
             <td>@if (p.Anulada) { <span class="badge text-bg-secondary">Anulada</span><small class="d-block text-secondary mt-1">@p.MotivoAnulacion</small> } else { <span class="badge text-bg-success">Activa</span> }</td>
-            <td class="text-end">@if (!p.Anulada) { <button class="btn btn-sm btn-outline-danger" title="Anular producción" @onclick="() => PrepararAnulacion(p)"><i class="bi bi-x-circle me-1"></i>Anular</button> }</td>
+            <td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-primary me-1" title="Ver lo producido y los insumos consumidos" @onclick="() => AbrirDetalle(p)"><i class="bi bi-eye me-1"></i>Ver</button>@if (!p.Anulada) { <button class="btn btn-sm btn-outline-danger" title="Anular producción" @onclick="() => PrepararAnulacion(p)"><i class="bi bi-x-circle me-1"></i>Anular</button> }</td>
           </tr>
         }
-        @if (!_bitacora.Any()) { <tr><td colspan="8" class="text-secondary">Sin producciones para los filtros indicados.</td></tr> }
+        @if (!_bitacora.Any()) { <tr><td colspan="9" class="text-secondary">Sin producciones para los filtros indicados.</td></tr> }
       </tbody>
     </table></div>
   </div></div>
  </ChildContent>
 </AppPantalla>
+
+<AppModal @ref="_modalDetalle" Titulo="@(_detalle is null ? "Detalle de la producción" : $"Producción #{_detalle.Id}")" Subtitulo="@(_detalle is null ? null : _detalle.Fecha.ToString("dd/MM/yyyy HH:mm"))" TextoCancelar="Cerrar">
+  @if (_cargandoDetalle)
+  {
+    <div class="text-center py-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Cargando</span></div></div>
+  }
+  else if (_detalle is not null)
+  {
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-6"><span class="text-secondary small d-block">Producto terminado</span><strong><code>@_detalle.CodArticuloTerminado</code> @_detalle.DescripcionTerminado</strong></div>
+      <div class="col-6 col-md-3"><span class="text-secondary small d-block">Cantidad producida</span><strong>@_detalle.CantidadProducida</strong></div>
+      <div class="col-6 col-md-3"><span class="text-secondary small d-block">Costo por artículo</span><strong>@_detalle.CostoUnitarioTerminado.ToString("N2")</strong></div>
+      <div class="col-6 col-md-3"><span class="text-secondary small d-block">Lote producido</span>@_detalle.NumeroLoteProducido</div>
+      <div class="col-6 col-md-3"><span class="text-secondary small d-block">Vence</span>@_detalle.VencimientoLoteProducido.ToString("dd/MM/yyyy")</div>
+      <div class="col-6 col-md-3"><span class="text-secondary small d-block">Bodega</span>@_detalle.Bodega</div>
+      <div class="col-6 col-md-3"><span class="text-secondary small d-block">Elaborado por</span>@(_detalle.Usuario ?? "—")</div>
+    </div>
+
+    @if (_detalle.Anulada)
+    {
+      <div class="alert alert-secondary py-2">
+        <strong>Producción anulada</strong> @(_detalle.FechaAnulacion?.ToString("dd/MM/yyyy HH:mm")) por @(_detalle.UsuarioAnulacion ?? "—"):
+        @(string.IsNullOrWhiteSpace(_detalle.MotivoAnulacion) ? "sin motivo registrado" : _detalle.MotivoAnulacion). Los insumos se devolvieron y el terminado se retiró del stock.
+      </div>
+    }
+
+    <h2 class="h6">Insumos consumidos</h2>
+    @if (_detalle.Lineas.Count == 0)
+    {
+      <p class="text-secondary small">Esta producción no tiene líneas de insumos registradas.</p>
+    }
+    else
+    {
+      <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Código</th><th>Descripción</th><th>Lote</th><th class="text-end">Cantidad</th><th class="text-end">Costo unitario</th><th class="text-end">Costo</th></tr></thead>
+        <tbody>
+          @foreach (var l in _detalle.Lineas)
+          {
+            <tr>
+              <td><code>@l.CodArticuloInsumo</code></td><td>@l.DescripcionInsumo</td><td>@l.NumeroLote</td>
+              <td class="text-end">@l.CantidadConsumida.ToString("N3")</td><td class="text-end">@l.CostoUnitario.ToString("N2")</td><td class="text-end">@l.CostoLinea.ToString("N2")</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot><tr><th colspan="5" class="text-end">Total de insumos</th><th class="text-end">@DetalleProduccion.TotalInsumos(_detalle).ToString("N2")</th></tr></tfoot>
+      </table></div>
+      @if (!DetalleProduccion.Cuadra(_detalle))
+      {
+        <div class="alert alert-warning py-2 mt-2 small mb-0">Las líneas suman @DetalleProduccion.TotalInsumos(_detalle).ToString("N2") y la bitácora registra @_detalle.CostoTotalInsumos.ToString("N2") de insumos: la diferencia no es un redondeo.</div>
+      }
+    }
+  }
+</AppModal>
 
 <HxModal @ref="_modalAnular" Title="Anular producción">
  <BodyTemplate>
@@ -72,6 +126,9 @@
  private string _error = "", _motivoAnulacion = "";
  private HxModal _modalAnular = default!;
  private ProduccionReporte? _anulando;
+ private AppModal _modalDetalle = default!;
+ private ProduccionReporte? _detalle;
+ private bool _cargandoDetalle;
 
  protected override Task OnInitializedAsync() => CargarBitacora();
 
@@ -89,6 +146,18 @@
      var r = await Api.ReportesAsync(new BitacoraFiltro { Desde = _desde, Hasta = _hasta, IdArticulo = _filtroArticulo });
      if (Ok(r)) _bitacora = r.Responses ?? new();
      else await Fallo(r, "No se pudo cargar la bitácora.");
+ }
+
+ /// <summary>Lo producido y los insumos que se consumieron (por lote), tal como los registró el API; se pide al abrir.</summary>
+ private async Task AbrirDetalle(ProduccionReporte p)
+ {
+     _detalle = null;
+     _cargandoDetalle = true;
+     await _modalDetalle.MostrarAsync();
+     var r = await Api.ReporteAsync(p.Id);
+     _cargandoDetalle = false;
+     if (Ok(r)) _detalle = r.Responses;
+     else { await _modalDetalle.OcultarAsync(); await Fallo(r, "No se pudo cargar el detalle de la producción."); }
  }
 
  private async Task PrepararAnulacion(ProduccionReporte p)
