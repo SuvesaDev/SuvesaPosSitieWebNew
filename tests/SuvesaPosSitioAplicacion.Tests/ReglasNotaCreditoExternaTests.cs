@@ -230,4 +230,24 @@ public sealed class ReglasNotaCreditoExternaTests
         Assert.Contains("Solo fiscal", elegido);
         Assert.Contains("no cambia el saldo", forzado);
     }
+
+    [Fact]
+    public void LaLineaConDescuento_ProrrateaElDescuentoComoElApi()
+    {
+        // Línea 1 de una factura real: 43 × 6.060 con 39.087 de descuento y 28.794,09 de IVA (mismos números que prueba el API).
+        var l = new LineaNotaCreditoExternaWebDTO
+        {
+            NumeroLinea = 1, Cantidad = 43m, PrecioUnitario = 6060m, MontoDescuento = 39087m, SubTotal = 221493m, MontoImpuesto = 28794.09m, MontoTotalLinea = 250287.09m, CantidadDisponible = 43m,
+        };
+
+        Assert.Equal(39087m, ReglasNotaCreditoExterna.DescuentoLinea(l, 43m));
+        Assert.Equal(250287.09m, ReglasNotaCreditoExterna.MontoLinea(l, 43m));
+        Assert.Equal(9090m, ReglasNotaCreditoExterna.DescuentoLinea(l, 10m));
+        Assert.Equal(58206.30m, ReglasNotaCreditoExterna.MontoLinea(l, 10m));      // 60.600 − 9.090 + 6.696,30
+        Assert.Equal(0m, ReglasNotaCreditoExterna.DescuentoLinea(l, 0m));
+    }
+
+    [Fact]
+    public void UnaLineaSinDescuento_NoMuestraDescuento() =>
+        Assert.Equal(0m, ReglasNotaCreditoExterna.DescuentoLinea(new LineaNotaCreditoExternaWebDTO { Cantidad = 2m, PrecioUnitario = 1000m }, 1m));
 }

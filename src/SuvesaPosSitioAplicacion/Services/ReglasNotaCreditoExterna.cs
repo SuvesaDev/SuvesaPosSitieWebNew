@@ -36,15 +36,23 @@ public static class ReglasNotaCreditoExterna
 
     /// <summary>
     /// Importe de una línea con la cantidad indicada, igual que lo calcula el API: la cantidad completa de la línea vale lo que dice el XML; una
-    /// cantidad menor conserva el precio unitario y toma la proporción del IVA de la línea.
+    /// cantidad menor conserva el precio unitario y toma la proporción del descuento y del IVA de la línea.
     /// </summary>
     public static decimal MontoLinea(LineaNotaCreditoExternaWebDTO linea, decimal cantidad)
     {
         if (cantidad <= 0m) return 0m;
         if (cantidad == linea.Cantidad) return linea.MontoTotalLinea;
-        var subtotal = Redondear5(cantidad * linea.PrecioUnitario);
+        var subtotal = Redondear5(Redondear5(cantidad * linea.PrecioUnitario) - DescuentoLinea(linea, cantidad));
         var impuesto = linea.Cantidad > 0m ? Redondear5(linea.MontoImpuesto * cantidad / linea.Cantidad) : 0m;
         return Redondear5(subtotal + impuesto);
+    }
+
+    /// <summary>Descuento que acredita la línea con esa cantidad: el del XML si es completa, o su proporción.</summary>
+    public static decimal DescuentoLinea(LineaNotaCreditoExternaWebDTO linea, decimal cantidad)
+    {
+        if (cantidad <= 0m || linea.MontoDescuento <= 0m) return 0m;
+        if (cantidad == linea.Cantidad) return linea.MontoDescuento;
+        return linea.Cantidad > 0m ? Redondear5(linea.MontoDescuento * cantidad / linea.Cantidad) : 0m;
     }
 
     private static decimal Redondear5(decimal valor) => Math.Round(valor, 5, MidpointRounding.AwayFromZero);
