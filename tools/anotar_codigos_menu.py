@@ -131,6 +131,11 @@ def main():
     m = re.search(r"Items\s*=\s*new\s+ItemMenu\s*\[\s*\]\s*", limpio)
     inicio = limpio.index("{", m.end())
     raices, _ = _parse_list(limpio, inicio)
+    if "Gestión Comercial" in [r["titulo"] for r in raices] and "--incluir-comercial" not in sys.argv:
+        print("ERROR: el módulo 'Gestión Comercial' usa códigos escritos a mano (COMERCIAL.*) que este script no puede "
+              "reconstruir desde los títulos: regenerarlo los renombra y rompe los permisos ya asignados. "
+              "Edite el menú y la semilla a mano, o pase --incluir-comercial si sabe lo que hace.", file=sys.stderr)
+        sys.exit(3)
     codigos = preorden_codigos(raices)
 
     # 3) insertar `Codigo = "..."` tras cada linea `Titulo = "...",`
