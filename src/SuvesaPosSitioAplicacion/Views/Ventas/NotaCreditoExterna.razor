@@ -169,7 +169,7 @@
                             <table class="table table-sm align-middle mb-0">
                                 <thead>
                                     <tr><th>#</th><th>Detalle</th><th class="text-end">Cant. original</th><th class="text-end">Ya acreditada</th><th class="text-end">Queda</th>
-                                        <th class="text-end" style="width: 9rem">Acreditar</th><th class="text-end">Total (con IVA)</th></tr>
+                                        <th class="text-end" style="width: 9rem">Acreditar</th><th class="text-end">Descuento</th><th class="text-end">Total (con IVA)</th></tr>
                                 </thead>
                                 <tbody>
                                     @foreach (var l in v.Lineas)
@@ -188,12 +188,13 @@
                                                        value="@cantidad.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)" title="@errorLinea"
                                                        @onchange="e => CambiarCantidad(l, e.Value)" />
                                             </td>
+                                            <td class="text-end">@(ReglasNotaCreditoExterna.DescuentoLinea(l, cantidad) is var descuento && descuento > 0m ? descuento.ToString("N2") : "—")</td>
                                             <td class="text-end">@ReglasNotaCreditoExterna.MontoLinea(l, cantidad).ToString("N2")</td>
                                         </tr>
                                     }
                                 </tbody>
                                 <tfoot>
-                                    <tr><th colspan="6" class="text-end">Total de la nota (con IVA)</th><th class="text-end">@MontoEfectivo.ToString("N2")</th></tr>
+                                    <tr><th colspan="7" class="text-end">Total de la nota (con IVA)</th><th class="text-end">@MontoEfectivo.ToString("N2")</th></tr>
                                 </tfoot>
                             </table>
                         </div>

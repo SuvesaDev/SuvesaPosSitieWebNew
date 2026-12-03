@@ -19,6 +19,8 @@ public sealed class LineaNotaCreditoExternaWebDTO
     public string UnidadMedida { get; set; } = string.Empty;
     public decimal Cantidad { get; set; }
     public decimal PrecioUnitario { get; set; }
+    /// <summary>Descuento de la línea en el comprobante original (0 si no tiene); <see cref="SubTotal"/> ya lo descuenta.</summary>
+    public decimal MontoDescuento { get; set; }
     public decimal SubTotal { get; set; }
     public decimal Tarifa { get; set; }
     public decimal MontoImpuesto { get; set; }
