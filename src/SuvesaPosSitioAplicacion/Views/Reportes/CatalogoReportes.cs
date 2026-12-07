@@ -55,7 +55,7 @@ public sealed record ReporteCatalogo(
 public sealed record GrupoReportes(string Id, string Nombre, string Icono, ReporteCatalogo[] Opciones);
 
 /// <summary>
-/// Catálogo único de los 28 reportes hoja. Se comparte entre el catálogo, cada
+/// Catálogo único de los reportes hoja. Se comparte entre el catálogo, cada
 /// pantalla, las preferencias y las pruebas; no introduce códigos de permiso.
 /// </summary>
 public static class CatalogoReportes
@@ -115,6 +115,9 @@ public static class CatalogoReportes
             R("clientes", "Clientes y comportamiento", "MODULO_REPORTES.COMPORTAMIENTO_DE_CLIENTES",
                 "Ranking, ticket promedio y clientes sin ventas en el periodo.", "bi-people",
                 Periodo | Sucursal | Cliente | Texto | Canal | RutaVenta, Periodo | Sucursal | Cliente),
+            R("recibos-cobro", "Recibos de cobro", "MODULO_REPORTES.RECIBOS_DE_COBRO",
+                "Recibos emitidos (modelo nuevo y anterior) y pagos de contado, con facturas y formas de pago.", "bi-receipt-cutoff",
+                Periodo | Sucursal | Cliente | TipoVenta | Anuladas | Texto, Periodo | Sucursal | Cliente, false),
             R("kpi-rutas", "KPI por ruta", "MODULO_REPORTES.KPI_POR_RUTA_COMERCIAL",
                 "Ventas, clientes atendidos y comisión generada por ruta.", "bi-signpost-split",
                 Periodo | Sucursal | Texto, Periodo | Sucursal),

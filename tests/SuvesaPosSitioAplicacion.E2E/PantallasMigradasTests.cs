@@ -54,6 +54,7 @@ public class PantallasMigradasTests
         { "/moduloReportes/ventas-compras", "Ventas vs. compras" },
         { "/moduloReportes/cuentas-por-cobrar", "Cuentas por cobrar" },
         { "/moduloReportes/recuperacion-cxc", "Recuperación de cartera" },
+        { "/moduloReportes/recibos-cobro", "Recibos de cobro" },
         { "/moduloReportes/cabys", "Cumplimiento CABYS" },
         { "/moduloReportes/apartados", "Apartados y préstamos" },
         { "/moduloReportes/kpi-rutas", "KPI por ruta" },

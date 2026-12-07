@@ -1050,6 +1050,12 @@ public static partial class MenuSeePos
                     Codigo = "MODULO_REPORTES.AUDITORIA",
                     Ruta = "/moduloReportes/auditoria",
                 },
+                new ItemMenu
+                {
+                    Titulo = "Recibos de cobro",
+                    Codigo = "MODULO_REPORTES.RECIBOS_DE_COBRO",
+                    Ruta = "/moduloReportes/recibos-cobro",
+                },
             }
         },
         new ItemMenu
