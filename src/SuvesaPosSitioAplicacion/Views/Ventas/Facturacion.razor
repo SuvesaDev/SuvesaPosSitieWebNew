@@ -692,6 +692,8 @@
     // Clave de idempotencia por intento: estable ante reintento real (recarga/timeout),
     // se renueva al limpiar o tras un éxito.
     private string? _claveIdempotencia;
+    // Huella de la factura con la que se generó la clave: si el usuario corrige la factura, la clave se renueva.
+    private string? _huellaClave;
 
     private List<Moneda> _monedas = new();
     private List<RutaComercialDTO> _rutasComerciales = new();
@@ -2552,7 +2554,7 @@
 
         // W3: una sola llamada de comando por confirmación. La misma clave de idempotencia
         // se reutiliza si el usuario reintenta un envío que quedó en estado desconocido.
-        _claveIdempotencia ??= Guid.NewGuid().ToString("N");
+        (_claveIdempotencia, _huellaClave) = ClaveOperacion.Resolver(_claveIdempotencia, _huellaClave, factura);
         var rc = _ruta.Ruta switch
         {
             PoliticaRutaFacturacion.Ruta.GuardarPreventaContado => await Comandos.CrearPreventaContado(factura, _claveIdempotencia),
@@ -2562,7 +2564,7 @@
         _guardando = false;
         var res = await Respuestas.DatoAsync(rc, "registrar la operación");
         if (res is null) return;   // el error ya se mostró; la clave se conserva para reintentar
-        _claveIdempotencia = null;
+        _claveIdempotencia = null; _huellaClave = null;
         MostrarResultadoOperacion(res);
 
         if (MostrarCobroContado) await _modalCobro.HideAsync();
@@ -2622,5 +2624,5 @@
         if (r.FueReintento) lineas.Add("(Se recuperó el resultado de un envío anterior; no se cobró ni emitió dos veces.)");
         _avisoResultado = string.Join(" ", lineas);
     }
-    private async Task Limpiar() { _sucursalesCliente = new(); _idClienteSucursal = null; _cliente = null; _tarifa = 0; _nombreGenerico = string.Empty; _clientesEncontrados.Clear(); _textoCliente = _observaciones = _ordenCompra = string.Empty; _tipoFactura = 0; _esCredito = false; _creditoAviso = null; _moneda = _monedas.FirstOrDefault()?.CodMoneda ?? 0; _tipoCambio = null; _rutaDelCliente = false; _idRutaComercial = 0; _idUsuarioAgente = string.Empty; _agentesRuta.Clear(); _lineas.Clear(); _bonificacionesCliente.Clear(); _siguienteIdGrupo = 1; _formasPagoContado = new(); _montosContado.Clear(); _referenciasContado.Clear(); _numerosChequeContado.Clear(); _idsBancoContado.Clear(); _fechasContado.Clear(); _numAperturaContado = null; _avisoCajaContado = null; _claveIdempotencia = null; _correoComprobanteConsultado = false; _tieneCorreoComprobante = false; _correos.Clear(); _ruta = new(PoliticaRutaFacturacion.Ruta.ConfiguracionInvalida, null); await CargarRutasComerciales(); await CargarPerfiles(); RecalcularTodo(); if (EsDesdeProforma) { _proforma = null; _proformaCargadaId = 0; _descuentosProforma.Clear(); Navegacion.NavigateTo("/initial/billing"); } }
+    private async Task Limpiar() { _sucursalesCliente = new(); _idClienteSucursal = null; _cliente = null; _tarifa = 0; _nombreGenerico = string.Empty; _clientesEncontrados.Clear(); _textoCliente = _observaciones = _ordenCompra = string.Empty; _tipoFactura = 0; _esCredito = false; _creditoAviso = null; _moneda = _monedas.FirstOrDefault()?.CodMoneda ?? 0; _tipoCambio = null; _rutaDelCliente = false; _idRutaComercial = 0; _idUsuarioAgente = string.Empty; _agentesRuta.Clear(); _lineas.Clear(); _bonificacionesCliente.Clear(); _siguienteIdGrupo = 1; _formasPagoContado = new(); _montosContado.Clear(); _referenciasContado.Clear(); _numerosChequeContado.Clear(); _idsBancoContado.Clear(); _fechasContado.Clear(); _numAperturaContado = null; _avisoCajaContado = null; _claveIdempotencia = null; _huellaClave = null; _correoComprobanteConsultado = false; _tieneCorreoComprobante = false; _correos.Clear(); _ruta = new(PoliticaRutaFacturacion.Ruta.ConfiguracionInvalida, null); await CargarRutasComerciales(); await CargarPerfiles(); RecalcularTodo(); if (EsDesdeProforma) { _proforma = null; _proformaCargadaId = 0; _descuentosProforma.Clear(); Navegacion.NavigateTo("/initial/billing"); } }
 }
