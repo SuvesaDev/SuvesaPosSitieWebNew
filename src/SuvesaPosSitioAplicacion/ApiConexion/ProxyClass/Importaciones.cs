@@ -75,6 +75,10 @@ public sealed class Importaciones : ProxyBase, IImportaciones
         => Ejecutar(async () => await LecturaEnvelope.Leer<ImportacionResumenWebDTO>(
             await _api.PostAsync($"api/importaciones/{idImportacion}/documentos/{idDocumento}/mensaje-receptor?mensaje={mensaje}", null)), "enviar el Mensaje Receptor");
 
+    public Task<ResponseGeneric<ImportacionResumenWebDTO>> Anular(long idImportacion, AnularImportacionWebDTO cmd)
+        => Ejecutar(async () => await LecturaEnvelope.Leer<ImportacionResumenWebDTO>(
+            await _api.PostAsJsonAsync($"api/importaciones/{idImportacion}/anular", cmd, LecturaEnvelope.Json)), "anular la importación");
+
     public Task<ResponseGeneric<ImportacionResumenWebDTO>> Cerrar(long idImportacion, CerrarImportacionWebDTO cmd)
         => Ejecutar(async () => await LecturaEnvelope.Leer<ImportacionResumenWebDTO>(
             await _api.PostAsJsonAsync($"api/importaciones/{idImportacion}/cerrar", cmd, LecturaEnvelope.Json)), "cerrar la importación");

@@ -1,0 +1,86 @@
+using System.Net;
+using System.Text;
+using Microsoft.Extensions.Logging.Abstractions;
+using SuvesaPosSitioAplicacion.ApiConexion.ProxyClass;
+using SuvesaPosSitioAplicacion.Class;
+using SuvesaPosSitioAplicacion.DTOs.Compras;
+using SuvesaPosSitioAplicacion.Security;
+
+namespace SuvesaPosSitioAplicacion.Tests;
+
+public sealed class ImportacionesAnularProxyTests
+{
+    [Fact]
+    public async Task Anular_PublicaEnLaRutaDelApi_ConElMotivoEnElCuerpo()
+    {
+        var handler = new CapturaHandler("""{"status":0,"responses":{"idImportacion":7,"facturaExtranjera":"ERR-1","estado":8}}""");
+        var proxy = Crear(handler);
+
+        var respuesta = await proxy.Anular(7, new AnularImportacionWebDTO { Motivo = "Creada por error" });
+
+        Assert.True(respuesta.EsCorrecta, respuesta.Excepcion);
+        Assert.Equal(HttpMethod.Post, handler.Metodo);
+        Assert.Equal("/api/importaciones/7/anular", handler.Ruta);
+        Assert.Contains("\"motivo\":\"Creada por error\"", handler.Cuerpo, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(8, respuesta.Responses!.Estado);
+    }
+
+    [Fact]
+    public async Task Anular_SiElApiRechaza_DevuelveElMensajeSinLanzarExcepcion()
+    {
+        var handler = new CapturaHandler("""{"status":1,"currentException":"Una importación cerrada ya registró inventario, costos y cuentas por pagar: no se puede anular."}""");
+        var proxy = Crear(handler);
+
+        var respuesta = await proxy.Anular(3, new AnularImportacionWebDTO { Motivo = "Ya no la quiero" });
+
+        Assert.False(respuesta.EsCorrecta);
+        Assert.Contains("no se puede anular", respuesta.Excepcion);
+    }
+
+    private static Importaciones Crear(CapturaHandler handler)
+        => new(new FabricaHttp(new HttpClient(handler) { BaseAddress = new Uri("https://seepos.test/") }), new SesionPrueba(), NullLogger<Importaciones>.Instance);
+
+    private sealed class CapturaHandler(string json) : HttpMessageHandler
+    {
+        public HttpMethod? Metodo { get; private set; }
+        public string? Ruta { get; private set; }
+        public string Cuerpo { get; private set; } = string.Empty;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Metodo = request.Method;
+            Ruta = request.RequestUri?.PathAndQuery;
+            Cuerpo = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+        }
+    }
+
+    private sealed class FabricaHttp(HttpClient cliente) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) { Assert.Equal("SeePosApi", name); return cliente; }
+    }
+
+    private sealed class SesionPrueba : IContextoSesion
+    {
+        public bool Autenticado => true;
+        public string? Token => "token-prueba";
+        public string? Usuario => "pruebas";
+        public bool EsSuperAdministrador => true;
+        public bool EsAdministrador => true;
+        public string? PerfilCodigo => "SUPER_ADMIN";
+        public bool EsCostaPets => false;
+        public bool EsAgente => false;
+        public bool EsServicioAlCliente => false;
+        public bool PermitirExistenciaNegativa => false;
+        public bool HabilitaImportaciones => true;
+        public int IdSucursal => 1;
+        public string? NombreSucursal => "Central";
+        public bool TieneSucursal => true;
+        public IReadOnlyCollection<string> Menus => [];
+        public IReadOnlyCollection<PermisoFuncion> Permisos => [];
+        public bool PuedeVer(string funcionCodigo) => true;
+        public bool EstaGobernada(string funcionCodigo) => true;
+        public bool Puede(string funcionCodigo, AccionPantalla accion) => true;
+        public Task CargarAsync() => Task.CompletedTask;
+    }
+}

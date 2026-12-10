@@ -97,6 +97,11 @@ public sealed class CerrarImportacionWebDTO
     public DateTime FechaRecepcion { get; set; } = DateTime.Today;
 }
 
+public sealed class AnularImportacionWebDTO
+{
+    public string Motivo { get; set; } = string.Empty;
+}
+
 public sealed class FiltroReporteImportacionWebDTO
 {
     public string? Dua { get; set; }

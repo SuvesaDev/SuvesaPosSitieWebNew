@@ -130,6 +130,12 @@
                             <div class="col-md-3"><button class="btn btn-outline-primary" @onclick="GuardarTributoDua">Guardar</button> <button class="btn btn-outline-secondary" @onclick="() => _lineaTributoDua = null">Cancelar</button></div>
                         </div>
                     }
+                    @if (_actual.Estado == 8)
+                    {
+                        <div class="alert alert-secondary mt-3 mb-0"><i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Importación anulada. Se conserva como historial y ya no se puede modificar.</div>
+                    }
+                    else
+                    {
                     <hr />
                     <h6>Costos logísticos capitalizables (globales del envío)</h6>
                     <div class="row g-2 align-items-end">
@@ -180,6 +186,18 @@
                         <div class="col-md-4 mt-2"><label class="form-label">Mensaje Receptor</label><select class="form-select" @bind="_mensajeReceptor"><option value="1">Aceptado</option><option value="2">Aceptado parcialmente</option><option value="3">Rechazado</option></select></div>
                     }
                     @if (_actual.Documentos.Count > 0) { <div class="table-responsive mt-3"><table class="table table-sm"><thead><tr><th>Documento</th><th>Proveedor local</th><th>Clave fiscal</th><th>Estado Hacienda</th><th>Detalle</th><th></th></tr></thead><tbody>@foreach (var doc in _actual.Documentos) { <tr><td>@doc.NombreArchivo</td><td>@doc.NombreProveedorLocal</td><td><small>@doc.ClaveFiscal</small></td><td>@if (doc.EstadoFiscal == "Rechazado") { <span class="badge text-bg-warning">Rechazado</span> } else { @doc.EstadoFiscal }</td><td class="small text-secondary">@doc.DetalleFiscal</td><td>@if (doc.Tipo == 4) { <button class="btn btn-sm btn-outline-primary" @onclick="() => EnviarMensajeReceptor(doc.IdImportacionDocumento)">Enviar / reintentar</button> }</td></tr> }</tbody></table></div> }
+                    @if (_actual.Estado < 6 && Sesion.Puede("COMPRAS.IMPORTACIONES", AccionPantalla.Borrar))
+                    {
+                        <div class="border border-danger-subtle rounded p-3 mt-4">
+                            <h6 class="text-danger mb-1">Anular esta importación</h6>
+                            <p class="small text-secondary mb-2">Úselo si el expediente se creó por error. Solo se puede anular antes del cierre. Se borran los archivos adjuntos (para poder subirlos en otra importación) y la importación deja de aparecer en la bandeja. No se puede deshacer.</p>
+                            <div class="row g-2">
+                                <div class="col-md-8"><input class="form-control" placeholder="Motivo de la anulación (obligatorio)" @bind="_motivoAnulacion" /></div>
+                                <div class="col-md-4"><button type="button" class="btn btn-outline-danger" disabled="@(_guardando || _motivoAnulacion.Trim().Length < 5)" @onclick="Anular"><i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Anular importación</button></div>
+                            </div>
+                        </div>
+                    }
+                    }
                 }
             </div>
         </div>
@@ -194,6 +212,10 @@
             <div class="form-text">Extracción automática: corrija cantidad y costo, quite lo que no corresponda y agregue a mano las líneas que el PDF no haya leído.</div>
             @if (!string.IsNullOrWhiteSpace(_nombreArchivoPdf)) { <div class="small mt-2"><i class="bi bi-file-earmark-check me-1 text-success" aria-hidden="true"></i>@_nombreArchivoPdf</div> }
         </div>
+        @if (!string.IsNullOrWhiteSpace(_pdfAviso))
+        {
+            <div class="alert alert-danger py-2" role="alert" style="white-space:pre-line">@_pdfAviso</div>
+        }
         @if (_extrayendoPdf)
         {
             <div class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Leyendo PDF...</span></div></div>
@@ -266,7 +288,16 @@
                         <td class="text-nowrap">
                             <button type="button" class="btn btn-sm btn-outline-primary me-1" @onclick="() => AsociarArticuloPdf(indice)">@((candidata.Articulo is null) ? "Asociar" : "Cambiar")</button>
                             @if (Sesion.EsCostaPets || candidata.Articulo?.Lote == true) { <button type="button" class="btn btn-sm btn-outline-secondary me-1" title="Lote" @onclick="() => AbrirLotesPdf(indice)"><i class="bi bi-box-seam" aria-hidden="true"></i></button> }
-                            <button type="button" class="btn btn-sm btn-outline-danger" title="Quitar esta línea" aria-label="Quitar esta línea" @onclick="() => QuitarLineaPdf(indice)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                            @if (_pdfConfirmaQuitar == indice)
+                            {
+                                <span class="small me-1">¿Quitar?</span>
+                                <button type="button" class="btn btn-sm btn-danger me-1" @onclick="() => QuitarLineaPdf(indice)">Sí</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => _pdfConfirmaQuitar = null">No</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Quitar esta línea" aria-label="Quitar esta línea" @onclick="() => PedirQuitarLineaPdf(indice)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                            }
                         </td>
                     </tr>
                     @if (ManejaLotePdf(candidata))
@@ -350,6 +381,11 @@
 
     private HxModal _modalImportarPdf = default!;
     private bool _extrayendoPdf, _pdfIntentado, _pdfTextoExtraido, _buscandoArticuloPdf;
+    // Dentro del modal del PDF NUNCA se abre otro cuadro (IServicioDialogos / Respuestas.DatoAsync): HxModal cierra
+    // el modal abierto cuando se abre otro y se perdían las líneas extraídas. Avisos y confirmaciones van en línea.
+    private string? _pdfAviso;
+    private int? _pdfConfirmaQuitar;
+    private string _motivoAnulacion = string.Empty;
     private string _nombreArchivoPdf = string.Empty, _textoBusquedaPdf = string.Empty;
     private List<LineaCandidataPdf> _pdfCandidatas = new();
     private List<InventarioDTO> _resultadosBusquedaPdf = new();
@@ -460,6 +496,8 @@
     {
         _pdfCandidatas.Clear();
         _pdfIntentado = false;
+        _pdfAviso = null;
+        _pdfConfirmaQuitar = null;
         _nombreArchivoPdf = string.Empty;
         CancelarEditorPdf();
         await _modalImportarPdf.ShowAsync();
@@ -473,6 +511,8 @@
         _extrayendoPdf = true;
         _pdfCandidatas.Clear();
         _pdfIntentado = false;
+        _pdfAviso = null;
+        _pdfConfirmaQuitar = null;
         CancelarEditorPdf();
         StateHasChanged();
         try
@@ -480,8 +520,11 @@
             await using var flujo = e.File.OpenReadStream(20 * 1024 * 1024);
             using var memoria = new MemoryStream();
             await flujo.CopyToAsync(memoria);
-            var resultado = await Respuestas.DatoAsync(await Api.ExtraerPdf(new ExtraerLineasFacturaPdfWebDTO { NombreArchivo = e.File.Name, Contenido = memoria.ToArray() }), "leer el PDF");
+            var respuesta = await Api.ExtraerPdf(new ExtraerLineasFacturaPdfWebDTO { NombreArchivo = e.File.Name, Contenido = memoria.ToArray() });
+            var error = await Respuestas.MensajeSiFallaAsync(respuesta, "leer el PDF");
+            if (!string.IsNullOrEmpty(error)) _pdfAviso = error;
             _pdfIntentado = true;
+            var resultado = error is null ? respuesta.Responses : null;
             if (resultado is not null)
             {
                 _pdfTextoExtraido = resultado.TextoExtraido;
@@ -519,7 +562,13 @@
         _resultadosBusquedaPdf.Clear();
         if (texto.Length < 2) return;
         _buscandoArticuloPdf = true;
-        try { _resultadosBusquedaPdf = ((await Respuestas.DatoAsync(await InventarioApi.Buscar(texto))) ?? []).ToList(); }
+        try
+        {
+            var respuesta = await InventarioApi.Buscar(texto);
+            var error = await Respuestas.MensajeSiFallaAsync(respuesta, "buscar artículos");
+            if (error is null) _resultadosBusquedaPdf = (respuesta.Responses ?? []).ToList();
+            else if (error.Length > 0) _pdfAviso = error;
+        }
         finally { _buscandoArticuloPdf = false; }
     }
 
@@ -530,8 +579,8 @@
         // Compra.razor.ElegirArticuloXml): la propiedad Lote llega completa recién en la
         // consulta individual — sin esto, el ícono de lote nunca se mostraba aunque el
         // artículo sí manejara lotes.
-        var detalle = await Respuestas.DatoAsync(await InventarioApi.Uno(articulo.Codigo));
-        if (detalle is not null) articulo = detalle;
+        var consulta = await InventarioApi.Uno(articulo.Codigo);
+        if (await Respuestas.MensajeSiFallaAsync(consulta, "consultar el artículo") is null && consulta.Responses is { } detalle) articulo = detalle;
         var candidata = _pdfCandidatas[indice];
         candidata.Articulo = articulo;
         candidata.Lote = string.Empty;
@@ -557,13 +606,19 @@
         });
     }
 
-    private async Task QuitarLineaPdf(int indice)
+    private void PedirQuitarLineaPdf(int indice)
     {
         if (indice < 0 || indice >= _pdfCandidatas.Count) return;
-        var linea = _pdfCandidatas[indice];
-        var nombre = string.IsNullOrWhiteSpace(linea.DescripcionProveedor) ? $"la línea {linea.NumeroLinea}" : linea.DescripcionProveedor.Trim();
-        if (!await Dialogos.ConfirmarAsync($"Se quitará «{nombre}» de la lista. No se cargará al aplicar el PDF.")) return;
+        var l = _pdfCandidatas[indice];
+        // Una fila recién agregada y vacía se quita sin preguntar; una con datos pide confirmación en la propia fila.
+        if (l.Articulo is null && string.IsNullOrWhiteSpace(l.CodigoProveedor) && string.IsNullOrWhiteSpace(l.DescripcionProveedor)) QuitarLineaPdf(indice);
+        else _pdfConfirmaQuitar = indice;
+    }
 
+    private void QuitarLineaPdf(int indice)
+    {
+        _pdfConfirmaQuitar = null;
+        if (indice < 0 || indice >= _pdfCandidatas.Count) return;
         _pdfCandidatas.RemoveAt(indice);
         if (_indicePdfAsignacion == indice || _indicePdfOpciones == indice)
             CancelarEditorPdf();
@@ -626,8 +681,9 @@
     {
         if (_pdfCandidatas.Count == 0 || _pdfCandidatas.Any(l => l.Articulo is null)) return;
         var sinLote = _pdfCandidatas.Where(LoteIncompletoPdf).ToList();
-        if (sinLote.Count > 0) { await Dialogos.ErrorAsync($"Revise los lotes de {sinLote.Count} artículo(s): falta el número o los lotes no suman la cantidad de la línea.", "Importar PDF"); return; }
-        if (_pdfCandidatas.Any(l => l.Cantidad <= 0)) { await Dialogos.ErrorAsync("Cada línea debe tener una cantidad mayor a cero.", "Importar PDF"); return; }
+        if (sinLote.Count > 0) { _pdfAviso = $"Revise los lotes de {sinLote.Count} artículo(s): falta el número o los lotes no suman la cantidad de la línea."; return; }
+        if (_pdfCandidatas.Any(l => l.Cantidad <= 0)) { _pdfAviso = "Cada línea debe tener una cantidad mayor a cero."; return; }
+        _pdfAviso = null;
 
         foreach (var candidata in _pdfCandidatas)
         {
@@ -717,6 +773,22 @@
         }
         finally { _guardando = false; }
     }
+    private async Task Anular()
+    {
+        if (_actual is null || _motivoAnulacion.Trim().Length < 5) return;
+        if (!await Dialogos.ConfirmarPeligroAsync($"Se anulará la importación #{_actual.IdImportacion} ({_actual.FacturaExtranjera}) y se borrarán sus archivos adjuntos. No se puede deshacer.", "Anular importación")) return;
+        _guardando = true;
+        try
+        {
+            var dato = await Respuestas.DatoAsync(await Api.Anular(_actual.IdImportacion, new AnularImportacionWebDTO { Motivo = _motivoAnulacion.Trim() }), "anular la importación");
+            if (dato is null) return;
+            Dialogos.Exito($"Importación #{dato.IdImportacion} anulada.");
+            _motivoAnulacion = string.Empty;
+            Navegacion.NavigateTo("/buys/importationsbox");
+        }
+        finally { _guardando = false; }
+    }
+
     private async Task EnviarMensajeReceptor(long idDocumento)
     {
         if (_actual is null) return;
