@@ -181,6 +181,10 @@ public sealed class LineaCandidataFacturaPdfWebDTO
 public sealed class ResultadoExtraccionFacturaPdfWebDTO
 {
     public bool TextoExtraido { get; set; }
+    /// <summary>El PDF era una imagen y el texto salió de un OCR: todas las líneas requieren revisión.</summary>
+    public bool LeidoPorOcr { get; set; }
+    /// <summary>El servidor tiene OCR y se intentó leer el PDF escaneado con él.</summary>
+    public bool OcrDisponible { get; set; }
     public int PaginasProcesadas { get; set; }
     public List<LineaCandidataFacturaPdfWebDTO> Lineas { get; set; } = new();
 }

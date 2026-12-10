@@ -37,6 +37,18 @@ public sealed class ImportacionesAnularProxyTests
         Assert.Contains("no se puede anular", respuesta.Excepcion);
     }
 
+    [Fact]
+    public async Task ExtraerPdf_RecibeLosIndicadoresDeOcr()
+    {
+        var handler = new CapturaHandler("""{"status":0,"responses":{"textoExtraido":true,"leidoPorOcr":true,"ocrDisponible":true,"paginasProcesadas":1,"lineas":[{"numeroLinea":1,"codigoProveedor":"SF26","descripcionProveedor":"Test","cantidad":100,"precioUnitario":2.5,"total":250,"requiereRevision":true,"textoOriginal":"x"}]}}""");
+        var respuesta = await Crear(handler).ExtraerPdf(new ExtraerLineasFacturaPdfWebDTO { NombreArchivo = "escaneada.pdf", Contenido = [1, 2, 3] });
+
+        Assert.True(respuesta.EsCorrecta, respuesta.Excepcion);
+        Assert.True(respuesta.Responses!.LeidoPorOcr);
+        Assert.True(respuesta.Responses.OcrDisponible);
+        Assert.Equal(100m, respuesta.Responses.Lineas.Single().Cantidad);
+    }
+
     private static Importaciones Crear(CapturaHandler handler)
         => new(new FabricaHttp(new HttpClient(handler) { BaseAddress = new Uri("https://seepos.test/") }), new SesionPrueba(), NullLogger<Importaciones>.Instance);
 
