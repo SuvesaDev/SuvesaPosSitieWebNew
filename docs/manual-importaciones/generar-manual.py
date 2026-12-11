@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Genera el manual Word de Bodega y Despacho a partir de capturas reales de SeePOS."""
+import re
 from pathlib import Path
 
 from docx import Document
@@ -105,7 +106,11 @@ def add_step(doc, numero, titulo, detalle):
     add_body(doc, detalle)
 
 
+_FIG = [0]
+
+
 def add_figure(doc, filename, caption):
+    caption = re.sub(r"^Figura \d+\. ", "", caption); _FIG[0] += 1; caption = f"Figura {_FIG[0]}. {caption}"
     path = DIR / filename
     if not path.exists():
         add_body(doc, f"[Falta captura {filename}]", italic=True)
@@ -145,11 +150,14 @@ def main():
     add_callout(doc, "Ejemplo usado en las capturas",
                 "Factura extranjera FE-12101452 del proveedor UAT-PROV-1128B, en dólares, con tipo de cambio del DUA de ₡446,62.\n"
                 "100 unidades de UAT-ART-1128A a $2,50 y 50 unidades de UAT-ART-1128B a $4,00 (total $450,00 = ₡200.979,00).\n"
-                "Un flete marítimo de ₡25.000,00. Bodega UAT-BOD-1128B.")
+                "Un flete marítimo de ₡25.000,00. Bodega UAT-BOD-1128B.\n"
+                "Para las secciones de lectura del DUA y del DELIMP se usa un segundo expediente de ejemplo con los mismos artículos "
+                "(100 × US$2,50 y 50 × US$4,00), que se anula al final.")
     add_callout(doc, "Antes de empezar",
                 "Tenga a mano: la factura extranjera (PDF), el DUA (Declaración Única Aduanera) con el desglose por artículo "
                 "(Ley 6946 e IVA aduanal), el tipo de cambio del DUA y las facturas de los costos locales (flete, agencia aduanal, almacén fiscal). "
-                "Los artículos deben existir en el inventario y el proveedor extranjero debe estar creado.", fill="FFF4EA")
+                "Los artículos deben existir en el inventario y el proveedor extranjero debe estar creado. Si va a leer el DUA automáticamente, tenga también "
+                "el PDF del comprobante de Hacienda y el del DELIMP de la agencia aduanal.", fill="FFF4EA")
 
     add_heading_custom(doc, "1. Dónde está y cómo se ve la bandeja", 1)
     add_body(doc, "Entre por Compras › Importaciones. La bandeja lista los expedientes y permite buscarlos. Cada fila muestra el número, "
@@ -171,6 +179,10 @@ def main():
     add_bullet(doc, "la serie con la que se responde a las facturas electrónicas locales. Solo aparecen las series del emisor elegido.", bold_prefix="Serie mensaje receptor: ")
     add_bullet(doc, "la moneda de la factura extranjera (USD o CRC), el tipo de cambio que usa el DUA y la fecha de ese tipo de cambio.", bold_prefix="Moneda, Tipo cambio DUA y Fecha TC DUA: ")
     add_figure(doc, "03-cabecera.png", "Figura 4. Cabecera completa. El tipo de cambio del DUA es el que convierte la mercadería a colones.")
+    add_body(doc, "Leer el DUA desde el PDF (opcional). Debajo del campo DUA hay un selector de archivos. Suba el comprobante de mercancía "
+                  "nacionalizada de Hacienda o el DELIMP de la agencia aduanal: el sistema llena el número de DUA, el tipo de cambio y su fecha, y "
+                  "muestra qué llenó. Nunca borra lo que usted ya escribió. Verifique siempre esos datos antes de guardar.")
+    add_figure(doc, "16-leer-dua-nueva.png", "Figura 5. Datos del DUA leídos desde el PDF: número, tipo de cambio y fecha.")
     add_callout(doc, "Importante", "El botón Crear expediente no se habilita sin Emisor y sin al menos un artículo. "
                 "Si falta el emisor, el sistema muestra un aviso en rojo debajo del botón.")
 
@@ -190,10 +202,12 @@ def main():
     add_body(doc, "Repita para cada artículo. Con el lápiz edita una línea y con el basurero la quita.")
     add_figure(doc, "06-lineas.png", "Figura 7. Líneas agregadas a la importación.")
     add_callout(doc, "Importar desde PDF (opcional)",
-                "El botón Importar desde PDF lee la factura extranjera y propone las líneas. Revise cada una: asocie el artículo interno, "
-                "corrija cantidad y costo, quite lo que no corresponda y agregue a mano lo que no se leyó. Si el PDF es una imagen escaneada "
-                "no se puede leer el texto; en ese caso capture las líneas manualmente. Al terminar pulse Aplicar a la importación.")
-    add_figure(doc, "07-importar-pdf.png", "Figura 8. Ventana para importar las líneas desde el PDF de la factura.")
+                "El botón Importar desde PDF lee la factura extranjera y propone las líneas. Si el PDF es una imagen escaneada, el sistema lo lee con "
+                "reconocimiento de texto (OCR) y lo avisa en azul: puede haber errores en códigos, cantidades y precios, y faltar líneas, así que revise cada una. "
+                "Asocie el artículo interno con Asociar, corrija cantidad y costo, quite lo que no corresponda con el basurero (solo quita esa línea; "
+                "la ventana no se cierra) y agregue a mano lo que no se leyó. Al terminar pulse Aplicar a la importación. "
+                "Si no se puede leer el PDF, el aviso explica el motivo y puede capturar las líneas manualmente.")
+    add_figure(doc, "17-importar-pdf-ocr.png", "Figura 8. Factura escaneada leída con OCR: las líneas llegan marcadas para revisar y sin artículo asociado.")
     add_step(doc, 5, "Crear el expediente", "Pulse Crear expediente. El sistema abre el resumen de la importación (por ejemplo, Importación #3).")
     add_figure(doc, "08-expediente.png", "Figura 9. Resumen del expediente: mercancía, tributos, costo nacionalizado y detalle por artículo.")
 
@@ -220,8 +234,30 @@ def main():
     add_callout(doc, "Dónde NO se captura", "La mercancía no se agrega como costo (sale de las líneas) y la Ley 6946 y el IVA de aduana tampoco: van por línea. "
                 "Para corregirlos use el lápiz de la línea en el resumen.", fill="FFF4EA")
 
-    add_heading_custom(doc, "5. Adjuntar documentos y evidencia", 1)
-    add_step(doc, 7, "Subir cada archivo", "En Documentos y evidencia elija el Tipo, seleccione el archivo y pulse Adjuntar. Tipos: Factura extranjera PDF, DUA, "
+    add_heading_custom(doc, "5. Leer tributos, flete y seguro desde el DELIMP", 1)
+    add_body(doc, "El DELIMP (Declaración de Importación de la agencia aduanal) trae, por cada artículo, la Ley 6946 y el IVA aduanal. En vez de "
+                  "digitarlos línea por línea, puede leerlos del PDF. Funciona con el DELIMP en PDF con texto; otros formatos de agencia pueden no "
+                  "reconocerse, y entonces se capturan a mano como antes.")
+    add_step(doc, 7, "Subir el DELIMP y revisar la propuesta",
+             "En el expediente, en la tarjeta Leer tributos desde el DELIMP o el DUA, seleccione el PDF. El sistema asocia cada renglón del DELIMP con una "
+             "línea del expediente por unidades y valor de factura, y calcula la Ley 6946 y el IVA aduanal por unidad. Revise la tabla:")
+    add_bullet(doc, "marque o desmarque cada línea a aplicar. Las que se asociaron solo por el orden quedan resaltadas y sin marcar, para que las confirme.", bold_prefix="Aplicar: ")
+    add_bullet(doc, "lo leído del DELIMP contra la línea del expediente. Las que no se pudieron asociar muestran Sin asociar y no se aplican.", bold_prefix="Asociación: ")
+    add_bullet(doc, "el sistema avisa si la suma de las líneas no coincide con los totales del DELIMP (Ley 6946, IVA o factura). Es una advertencia; no bloquea.", bold_prefix="Cuadres: ")
+    add_figure(doc, "18-delimp-propuesta.png", "Figura 9. Propuesta de tributos por unidad leída del DELIMP, y el bloque de flete y seguro.")
+    add_step(doc, 8, "Aplicar los tributos y agregar flete y seguro",
+             "Pulse Aplicar para guardar los tributos de las líneas marcadas. Nada se guarda antes de ese botón. Debajo, el bloque Flete y seguro del DELIMP "
+             "muestra el flete y el seguro declarados en dólares con su equivalente en colones. Cada uno tiene su botón Agregar como costo, que crea el costo "
+             "en la categoría Flete o Seguro, en dólares, con el tipo de cambio del DELIMP (puede cambiarlo antes de agregar).")
+    add_figure(doc, "19-flete-seguro.png", "Figura 10. Flete y seguro agregados como costos; si ya hay costos de esa categoría, el botón ofrece Agregar de todos modos.")
+    add_figure(doc, "20-resumen-delimp.png", "Figura 11. El resumen se recalcula con la Ley 6946, el IVA aduanal y los costos de flete y seguro.")
+    add_callout(doc, "Antes de agregar flete y seguro",
+                "Si el sistema ya tiene un costo de esa categoría, avisa y pide agregarlo de todos modos: evite duplicar un flete que ya cargó desde su factura. "
+                "El seguro del DELIMP lo fija la aduana por fórmula (no es necesariamente un pago a una aseguradora); agréguelo solo si su empresa lo cuenta como costo.",
+                fill="FFF4EA")
+
+    add_heading_custom(doc, "6. Adjuntar documentos y evidencia", 1)
+    add_step(doc, 9, "Subir cada archivo", "En Documentos y evidencia elija el Tipo, seleccione el archivo y pulse Adjuntar. Tipos: Factura extranjera PDF, DUA, "
              "Conocimiento de embarque, XML fiscal nacional, PDF fiscal nacional y Evidencia interna.")
     add_bullet(doc, "Para cerrar se necesitan como mínimo la Factura extranjera PDF y el DUA.")
     add_bullet(doc, "Cada archivo pesa hasta 20 MB y no se puede cargar dos veces el mismo archivo.")
@@ -231,8 +267,8 @@ def main():
                     "La importación no se cierra mientras una factura local no tenga el Mensaje Receptor aceptado.")
     add_figure(doc, "11-documentos.png", "Figura 12. Formulario para adjuntar documentos.")
 
-    add_heading_custom(doc, "6. Cerrar la importación", 1)
-    add_step(doc, 8, "Cerrar y registrar inventario",
+    add_heading_custom(doc, "7. Cerrar la importación", 1)
+    add_step(doc, 10, "Cerrar y registrar inventario",
              "Compruebe la Fecha de recepción física (el día en que la mercadería llegó a la bodega) y pulse Cerrar y registrar inventario.")
     add_figure(doc, "12-cierre.png", "Figura 13. Fecha de recepción física y botón de cierre.")
     add_body(doc, "Al cerrar el sistema:")
@@ -245,7 +281,20 @@ def main():
     add_figure(doc, "13-cerrada.png", "Figura 14. Importación cerrada: el costo nacionalizado queda fijo.")
     add_figure(doc, "15-documentos-cerrada.png", "Figura 15. Tras el cierre aparece la compra generada al proveedor extranjero y el botón queda como Importación cerrada.")
 
-    add_heading_custom(doc, "7. Mensajes frecuentes y cómo resolverlos", 1)
+    add_heading_custom(doc, "8. Anular una importación creada por error", 1)
+    add_body(doc, "Si un expediente se creó por error, puede anularse mientras NO esté cerrada. Necesita el permiso de borrar en Importaciones.")
+    add_step(doc, 11, "Anular el expediente",
+             "Abra el expediente. Al final de la pantalla, en Anular esta importación, escriba el motivo (obligatorio, mínimo 5 caracteres) y pulse "
+             "Anular importación. El sistema pide confirmar con Sí, continuar.")
+    add_figure(doc, "21-anular.png", "Figura 12. Tarjeta para anular, con el motivo escrito.")
+    add_figure(doc, "22-confirmar-anular.png", "Figura 13. Confirmación: la anulación no se puede deshacer.")
+    add_bullet(doc, "se borran los archivos adjuntos (así pueden subirse en otra importación) y el motivo queda en las observaciones del expediente;", bold_prefix="Qué pasa: ")
+    add_bullet(doc, "el expediente deja de aparecer en la bandeja y en los reportes. Para verlo, filtre la bandeja por Estado: Anulada;", bold_prefix="Dónde queda: ")
+    add_bullet(doc, "una importación cerrada o ajustada, una ya anulada, una con cuenta por pagar generada o una cuyo Mensaje Receptor ya se envió a Hacienda;", bold_prefix="No se puede anular: ")
+    add_bullet(doc, "el número de DUA de un expediente anulado sigue registrado: no puede usarse de nuevo en otro expediente.", bold_prefix="Importante: ")
+    add_figure(doc, "23-bandeja-anulada.png", "Figura 14. La importación anulada solo se ve filtrando por Estado Anulada.")
+
+    add_heading_custom(doc, "9. Mensajes frecuentes y cómo resolverlos", 1)
     for tit, txt in [
         ("«Complete proveedor, bodega, moneda y tipo de cambio DUA antes de agregar artículos»", "Llene esos cuatro campos de la cabecera y vuelva a pulsar Buscar artículo."),
         ("«Seleccione el Emisor antes de crear el expediente»", "Elija el emisor; el botón Crear expediente se habilita."),
@@ -254,13 +303,16 @@ def main():
         ("«Hay un costo estimado (proforma de recinto)»", "Sustituya la proforma con la factura electrónica del mismo movimiento antes de cerrar."),
         ("«No se cierra la importación mientras una factura local no tenga Mensaje Receptor aceptado»", "Envíe el Mensaje Receptor Aceptado de cada XML local."),
         ("«Este archivo ya fue cargado en una importación»", "El mismo archivo no se puede subir dos veces; adjunte el correcto."),
+        ("«Este PDF no trae texto… no se pudo usar el reconocimiento de texto (OCR)»", "El PDF es una imagen y el servidor no puede leerla; el aviso dice el motivo. Capture las líneas a mano o pida a soporte revisar el OCR del servidor."),
+        ("«No se reconoció el PDF como comprobante de DUA ni como DELIMP»", "El formato no es uno de los que el sistema lee. Capture el número de DUA, el tipo de cambio y los tributos a mano."),
+        ("«Cannot insert duplicate key… IX_Importaciones_Dua»", "Ese número de DUA ya está en otro expediente (aunque esté anulado). Revise el número o busque el expediente existente."),
         ("«Este artículo maneja lotes…»", "Indique número, vencimiento y cantidad de cada lote; la suma debe ser igual a las unidades."),
     ]:
         add_bullet(doc, " " + txt, bold_prefix=tit)
 
-    add_heading_custom(doc, "8. Lista de verificación", 1)
+    add_heading_custom(doc, "10. Lista de verificación", 1)
     for x in ["Cabecera completa: factura, DUA, proveedor, bodega, emisor, moneda y tipo de cambio.",
-              "Todas las líneas con unidades, costo, Ley 6946 e IVA aduanal según el DUA.",
+              "Todas las líneas con unidades, costo, Ley 6946 e IVA aduanal según el DUA (a mano o leídos del DELIMP y revisados).",
               "Costos del envío registrados (flete, seguro, agencia…).",
               "Documentos adjuntos: factura extranjera, DUA y, si hay, XML locales con Mensaje Receptor aceptado.",
               "Fecha de recepción física correcta.",
