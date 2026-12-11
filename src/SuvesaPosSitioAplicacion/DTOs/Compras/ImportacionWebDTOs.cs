@@ -97,6 +97,11 @@ public sealed class CerrarImportacionWebDTO
     public DateTime FechaRecepcion { get; set; } = DateTime.Today;
 }
 
+public sealed class AnularImportacionWebDTO
+{
+    public string Motivo { get; set; } = string.Empty;
+}
+
 public sealed class FiltroReporteImportacionWebDTO
 {
     public string? Dua { get; set; }
@@ -176,6 +181,12 @@ public sealed class LineaCandidataFacturaPdfWebDTO
 public sealed class ResultadoExtraccionFacturaPdfWebDTO
 {
     public bool TextoExtraido { get; set; }
+    /// <summary>El PDF era una imagen y el texto salió de un OCR: todas las líneas requieren revisión.</summary>
+    public bool LeidoPorOcr { get; set; }
+    /// <summary>El servidor tiene OCR y se intentó leer el PDF escaneado con él.</summary>
+    public bool OcrDisponible { get; set; }
+    /// <summary>Por qué no se pudo usar el OCR en un PDF sin texto. Vacío si el API es anterior al OCR.</summary>
+    public string? MotivoOcrNoDisponible { get; set; }
     public int PaginasProcesadas { get; set; }
     public List<LineaCandidataFacturaPdfWebDTO> Lineas { get; set; } = new();
 }
@@ -219,4 +230,61 @@ public sealed class ImportacionLineaResultadoWebDTO : ImportacionLineaWebDTO
     public decimal CostoImportacionUnitario { get; set; }
     public decimal CostoNacionalizadoUnitario { get; set; }
     public string? DescripcionArticulo { get; set; }
+}
+
+public sealed class ExtraerDeclaracionAduanalWebDTO
+{
+    public string NombreArchivo { get; set; } = "";
+    public byte[] Contenido { get; set; } = Array.Empty<byte>();
+}
+
+public sealed class LineaDeclaracionAduanalWebDTO
+{
+    public int NumeroLinea { get; set; }
+    public string? Partida { get; set; }
+    public string Descripcion { get; set; } = "";
+    public decimal? Unidades { get; set; }
+    public decimal? ValorFactura { get; set; }
+    public decimal? IvaAduanalCrc { get; set; }
+    public decimal? Ley6946Crc { get; set; }
+}
+
+public sealed class ResultadoExtraccionDeclaracionAduanalWebDTO
+{
+    /// <summary>"DELIMP", "COMPROBANTE" o "DESCONOCIDO".</summary>
+    public string Tipo { get; set; } = "DESCONOCIDO";
+    public bool TextoExtraido { get; set; }
+    public string? NumeroDua { get; set; }
+    public string? NumeroDeclaracion { get; set; }
+    public DateOnly? Fecha { get; set; }
+    public decimal? TipoCambio { get; set; }
+    public decimal? FleteMoneda { get; set; }
+    public decimal? SeguroMoneda { get; set; }
+    public decimal? CifMoneda { get; set; }
+    public decimal? TotalTributosCrc { get; set; }
+    public List<LineaDeclaracionAduanalWebDTO> Lineas { get; set; } = new();
+    public List<string> Avisos { get; set; } = new();
+}
+
+public sealed class LineaPropuestaDuaWebDTO
+{
+    public int NumeroLineaDua { get; set; }
+    public string DescripcionDua { get; set; } = "";
+    public long? IdImportacionLinea { get; set; }
+    public string? CodigoProveedor { get; set; }
+    public string? DescripcionExpediente { get; set; }
+    public string? Asociacion { get; set; }
+    public decimal Unidades { get; set; }
+    public decimal TributoDuaUnitario { get; set; }
+    public decimal IvaAduanalUnitario { get; set; }
+    public decimal Ley6946Crc { get; set; }
+    public decimal IvaAduanalCrc { get; set; }
+    public bool RequiereRevision { get; set; }
+}
+
+public sealed class ResultadoPropuestaDuaWebDTO
+{
+    public ResultadoExtraccionDeclaracionAduanalWebDTO Extraccion { get; set; } = new();
+    public List<LineaPropuestaDuaWebDTO> Lineas { get; set; } = new();
+    public List<string> Avisos { get; set; } = new();
 }

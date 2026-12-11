@@ -1402,6 +1402,20 @@
         => _resultados.Count == 0 ? "Sin resultados"
            : $"{_resultados.Count} de {_todos.Count} artículo{(_todos.Count == 1 ? "" : "s")}";
 
+    /// <summary>
+    /// El costo cambia con las compras y la lista se cargó hace rato: al abrir la ficha se vuelve a pedir el artículo y se actualiza el
+    /// costo en la ficha y en su fila de la lista. Solo el costo: el resto de la ficha sigue siendo el de la lista. Si la consulta falla
+    /// no se avisa; la ficha queda con los datos que ya tenía.
+    /// </summary>
+    private async Task ActualizarFichaAsync(long codigo)
+    {
+        var r = await Api.Uno(codigo);
+        if (!r.EsCorrecta || r.Responses is not { } fresco) return;
+        foreach (var a in _todos.Where(a => a.Codigo == codigo).Concat(_resultados.Where(a => a.Codigo == codigo)).Append(_elegido!).Where(a => a?.Codigo == codigo))
+            a.Costo = fresco.Costo;
+        StateHasChanged();
+    }
+
     private async Task Ver(InventarioDTO articulo)
     {
         _elegido = articulo;
@@ -1412,6 +1426,9 @@
         _relacionados = new List<ArticulosRelacionadosDTO>();
 
         await _detalle.ShowAsync();
+
+        // La lista se cargó hace rato: el costo (y el resto de la ficha) pudo cambiar con una compra. Se vuelve a pedir el artículo.
+        await ActualizarFichaAsync(articulo.Codigo);
 
         // Los lotes se piden aparte: la busqueda de inventario no los trae.
         _lotes = await ConsultarLotes(articulo.Codigo);
