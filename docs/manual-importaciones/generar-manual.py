@@ -291,7 +291,7 @@ def main():
     add_bullet(doc, "se borran los archivos adjuntos (así pueden subirse en otra importación) y el motivo queda en las observaciones del expediente;", bold_prefix="Qué pasa: ")
     add_bullet(doc, "el expediente deja de aparecer en la bandeja y en los reportes. Para verlo, filtre la bandeja por Estado: Anulada;", bold_prefix="Dónde queda: ")
     add_bullet(doc, "una importación cerrada o ajustada, una ya anulada, una con cuenta por pagar generada o una cuyo Mensaje Receptor ya se envió a Hacienda;", bold_prefix="No se puede anular: ")
-    add_bullet(doc, "el número de DUA de un expediente anulado sigue registrado: no puede usarse de nuevo en otro expediente.", bold_prefix="Importante: ")
+    add_bullet(doc, "al anular se libera el número de DUA (queda anotado en las observaciones): puede usarse de nuevo al crear el expediente correcto.", bold_prefix="Importante: ")
     add_figure(doc, "23-bandeja-anulada.png", "Figura 14. La importación anulada solo se ve filtrando por Estado Anulada.")
 
     add_heading_custom(doc, "9. Mensajes frecuentes y cómo resolverlos", 1)
@@ -305,7 +305,7 @@ def main():
         ("«Este archivo ya fue cargado en una importación»", "El mismo archivo no se puede subir dos veces; adjunte el correcto."),
         ("«Este PDF no trae texto… no se pudo usar el reconocimiento de texto (OCR)»", "El PDF es una imagen y el servidor no puede leerla; el aviso dice el motivo. Capture las líneas a mano o pida a soporte revisar el OCR del servidor."),
         ("«No se reconoció el PDF como comprobante de DUA ni como DELIMP»", "El formato no es uno de los que el sistema lee. Capture el número de DUA, el tipo de cambio y los tributos a mano."),
-        ("«Cannot insert duplicate key… IX_Importaciones_Dua»", "Ese número de DUA ya está en otro expediente (aunque esté anulado). Revise el número o busque el expediente existente."),
+        ("«Cannot insert duplicate key… IX_Importaciones_Dua»", "Ese número de DUA ya está en otro expediente activo. Revise el número o busque el expediente existente; si ese expediente se creó por error, anúlelo y el DUA queda libre."),
         ("«Este artículo maneja lotes…»", "Indique número, vencimiento y cantidad de cada lote; la suma debe ser igual a las unidades."),
     ]:
         add_bullet(doc, " " + txt, bold_prefix=tit)

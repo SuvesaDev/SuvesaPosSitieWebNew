@@ -53,7 +53,7 @@ ESCENAS = [
  ("21-anular.png", "14. Anular una importación creada por error", "Solo antes del cierre",
   "Si un expediente se creó por error, puede anularlo mientras no esté cerrado. Al final de la pantalla, escriba el motivo y pulse Anular importación. Necesita el permiso de borrar en Importaciones."),
  ("22-confirmar-anular.png", "14b. Confirmar la anulación", "No se puede deshacer",
-  "El sistema pide confirmar. Al anular se borran los archivos adjuntos, para poder subirlos en otra importación, y el motivo queda anotado. El número de DUA de un expediente anulado sigue registrado y no puede usarse otra vez."),
+  "El sistema pide confirmar. Al anular se borran los archivos adjuntos, para poder subirlos en otra importación, y el motivo queda anotado. Además se libera el número de DUA, para poder usarlo de nuevo en el expediente correcto."),
  ("23-bandeja-anulada.png", "14c. Ver las anuladas", "Filtrar por Estado Anulada",
   "Las importaciones anuladas dejan de aparecer en la bandeja normal. Para verlas, filtre por estado Anulada."),
  (None, "Resumen", "Cabecera · Líneas · DUA y DELIMP · Costos · Documentos · Cierre · Anular",
