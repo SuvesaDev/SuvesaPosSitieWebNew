@@ -256,6 +256,8 @@ public sealed class ResultadoExtraccionDeclaracionAduanalWebDTO
     public string? NumeroDeclaracion { get; set; }
     public DateOnly? Fecha { get; set; }
     public decimal? TipoCambio { get; set; }
+    public decimal? FleteMoneda { get; set; }
+    public decimal? SeguroMoneda { get; set; }
     public decimal? CifMoneda { get; set; }
     public decimal? TotalTributosCrc { get; set; }
     public List<LineaDeclaracionAduanalWebDTO> Lineas { get; set; } = new();

@@ -160,6 +160,24 @@
                                         }
                                         </tbody></table></div>
                                     <button class="btn btn-primary btn-sm" disabled="@(_duaAplicar.Count == 0 || _aplicandoDua)" @onclick="AplicarPropuestaDua">Aplicar @_duaAplicar.Count línea(s) seleccionada(s)</button>
+                                    @if (_propuestaDua.Extraccion.Tipo == "DELIMP" && (_propuestaDua.Extraccion.FleteMoneda is > 0 || _propuestaDua.Extraccion.SeguroMoneda is > 0))
+                                    {
+                                        <div class="border rounded p-2 mt-3">
+                                            <div class="fw-semibold mb-1">Flete y seguro del DELIMP</div>
+                                            <div class="form-text mb-2">Se agregan como costos del expediente (se reparten por valor entre las líneas). El tipo de cambio es el del DELIMP; cámbielo si corresponde. El seguro del DELIMP lo fija la aduana por fórmula: agréguelo solo si lo cuenta como costo.</div>
+                                            <label class="form-label small mb-0" for="tc-flete-seguro">Tipo de cambio</label>
+                                            <input id="tc-flete-seguro" type="number" min="0.000001" step="0.000001" class="form-control form-control-sm mb-2" style="max-width:10rem" @bind="_tcFleteSeguro" />
+                                            @foreach (var (categoria, nombre, monto) in ConceptosFleteSeguro())
+                                            {
+                                                var existente = _actual.Costos.Where(c => c.Categoria == categoria).Sum(c => c.MontoCapitalizable);
+                                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                                    <span style="min-width:14rem">@nombre: US$@monto.ToString("N2") (≈ ₡@((monto * _tcFleteSeguro).ToString("N2")))</span>
+                                                    <button class="btn btn-outline-primary btn-sm" disabled="@(_tcFleteSeguro <= 0 || _aplicandoDua)" @onclick="() => AgregarCostoDelimp(categoria, nombre, monto)">@(existente > 0 ? "Agregar de todos modos" : "Agregar como costo")</button>
+                                                    @if (existente > 0) { <span class="text-warning small">Ya hay costos de @nombre.ToLowerInvariant() por ₡@existente.ToString("N2")</span> }
+                                                </div>
+                                            }
+                                        </div>
+                                    }
                                 }
                             }
                         </div>
@@ -850,11 +868,43 @@
             if (!string.IsNullOrEmpty(error)) { _duaError = error; return; }
             if (error is not null) return;
             _propuestaDua = respuesta.Responses;
+            _tcFleteSeguro = _propuestaDua!.Extraccion.TipoCambio ?? 0m;
             // Se marcan solo las que se asociaron con certeza (por valor y unidades); las demás las confirma el usuario.
             foreach (var f in _propuestaDua!.Lineas.Where(x => x.IdImportacionLinea is not null && !x.RequiereRevision)) _duaAplicar.Add(f.NumeroLineaDua);
         }
         catch (Exception ex) { _duaError = "No se pudo leer el archivo: " + ex.Message; }
         finally { _leyendoDua = false; }
+    }
+
+    private decimal _tcFleteSeguro;
+
+    private IEnumerable<(int Categoria, string Nombre, decimal Monto)> ConceptosFleteSeguro()
+    {
+        var e = _propuestaDua?.Extraccion;
+        if (e is null) yield break;
+        if (e.FleteMoneda is > 0) yield return (2, "Flete", e.FleteMoneda.Value);
+        if (e.SeguroMoneda is > 0) yield return (3, "Seguro", e.SeguroMoneda.Value);
+    }
+
+    private async Task AgregarCostoDelimp(int categoria, string nombre, decimal monto)
+    {
+        if (_actual is null || _propuestaDua is null || _tcFleteSeguro <= 0) return;
+        _aplicandoDua = true; _duaError = null;
+        try
+        {
+            var respuesta = await Api.AgregarCosto(_actual.IdImportacion, new ImportacionCostoWebDTO
+            {
+                Categoria = categoria,
+                Descripcion = $"{nombre} según DELIMP {_propuestaDua.Extraccion.NumeroDeclaracion}".Trim(),
+                CodMoneda = 2, // los valores del DELIMP vienen en dólares
+                MontoOrigen = monto,
+                TipoCambio = _tcFleteSeguro,
+            });
+            var error = await Respuestas.MensajeSiFallaAsync(respuesta, $"agregar el {nombre.ToLowerInvariant()}");
+            if (error is not null) { _duaError = string.IsNullOrEmpty(error) ? null : error; return; }
+            _actual = respuesta.Responses!;
+        }
+        finally { _aplicandoDua = false; }
     }
 
     private void AlternarLineaDua(int numeroLinea, bool marcada)

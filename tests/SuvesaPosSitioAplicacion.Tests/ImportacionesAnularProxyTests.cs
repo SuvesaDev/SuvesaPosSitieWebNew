@@ -52,13 +52,15 @@ public sealed class ImportacionesAnularProxyTests
     [Fact]
     public async Task ProponerDua_PublicaEnLaRutaDelExpediente_Y_LeeLaPropuesta()
     {
-        var handler = new CapturaHandler("""{"status":0,"responses":{"extraccion":{"tipo":"DELIMP","textoExtraido":true,"numeroDeclaracion":"2026-136201","tipoCambio":444.44,"lineas":[]},"lineas":[{"numeroLineaDua":1,"descripcionDua":"A","idImportacionLinea":11,"asociacion":"valor y unidades","unidades":100,"tributoDuaUnitario":13.1292,"ivaAduanalUnitario":172.3864,"requiereRevision":false}],"avisos":["aviso"]}}""");
+        var handler = new CapturaHandler("""{"status":0,"responses":{"extraccion":{"tipo":"DELIMP","textoExtraido":true,"numeroDeclaracion":"2026-136201","tipoCambio":444.44,"fleteMoneda":645.00,"seguroMoneda":65.14,"lineas":[]},"lineas":[{"numeroLineaDua":1,"descripcionDua":"A","idImportacionLinea":11,"asociacion":"valor y unidades","unidades":100,"tributoDuaUnitario":13.1292,"ivaAduanalUnitario":172.3864,"requiereRevision":false}],"avisos":["aviso"]}}""");
         var respuesta = await Crear(handler).ProponerDua(7, new ExtraerDeclaracionAduanalWebDTO { NombreArchivo = "delimp.pdf", Contenido = [1, 2, 3] });
 
         Assert.Equal(HttpMethod.Post, handler.Metodo);
         Assert.Equal("/api/importaciones/7/proponer-dua", handler.Ruta);
         Assert.True(respuesta.EsCorrecta, respuesta.Excepcion);
         Assert.Equal("DELIMP", respuesta.Responses!.Extraccion.Tipo);
+        Assert.Equal(645.00m, respuesta.Responses.Extraccion.FleteMoneda);
+        Assert.Equal(65.14m, respuesta.Responses.Extraccion.SeguroMoneda);
         var linea = Assert.Single(respuesta.Responses.Lineas);
         Assert.Equal(11L, linea.IdImportacionLinea);
         Assert.Equal(13.1292m, linea.TributoDuaUnitario);
