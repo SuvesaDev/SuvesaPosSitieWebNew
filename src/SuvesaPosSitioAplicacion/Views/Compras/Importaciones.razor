@@ -28,7 +28,10 @@
                 {
                     <div class="row g-3">
                         <div class="col-md-4"><label class="form-label">Factura extranjera *</label><input class="form-control" @bind="_nueva.FacturaExtranjera" /></div>
-                        <div class="col-md-4"><label class="form-label">DUA</label><input class="form-control" @bind="_nueva.Dua" /></div>
+                        <div class="col-md-4"><label class="form-label">DUA</label><input class="form-control" @bind="_nueva.Dua" />
+                            <InputFile class="form-control form-control-sm mt-1" accept=".pdf,application/pdf" OnChange="LeerDuaNuevo" title="Leer el PDF del DUA (comprobante de Hacienda o DELIMP)" />
+                            <div class="form-text">Opcional: suba el PDF del DUA o del DELIMP y se llenan el número, el tipo de cambio y su fecha.</div>
+                            @if (!string.IsNullOrWhiteSpace(_duaNuevoMensaje)) { <div class="alert alert-info py-1 px-2 small mt-1 mb-0">@_duaNuevoMensaje</div> }</div>
                         <div class="col-md-4"><label class="form-label">Embarque / BL</label><input class="form-control" @bind="_nueva.Embarque" /></div>
                         <div class="col-md-3"><label class="form-label">Proveedor extranjero *</label><select class="form-select" @bind="_nueva.IdProveedorExtranjero"><option value="0">Seleccione...</option>@foreach(var p in _proveedores){<option value="@p.CodigoProv">@p.Nombre</option>}</select></div>
                         <div class="col-md-3"><label class="form-label">Bodega *</label><select class="form-select" @bind="_nueva.IdBodega"><option value="0">Seleccione...</option>@foreach(var b in _bodegas){<option value="@b.IdBodega">@b.NombreBodega</option>}</select></div>
@@ -119,6 +122,48 @@
                 {
                     <dl class="row mb-0"><dt class="col-7 text-secondary fw-normal">Mercancía</dt><dd class="col-5 text-end">₡@(_actual.CostoMercanciaCrc.ToString("N2"))</dd><dt class="col-7 text-secondary fw-normal">Costos logísticos (prorrateados por valor)</dt><dd class="col-5 text-end">₡@(_actual.CostosImportacionCrc.ToString("N2"))</dd><dt class="col-7 text-secondary fw-normal">Ley 6946 (entra al costo)</dt><dd class="col-5 text-end">₡@(_actual.TributosDuaCrc.ToString("N2"))</dd><dt class="col-7 text-secondary fw-normal">IVA aduanal (crédito, fuera del costo)</dt><dd class="col-5 text-end">₡@(_actual.IvaAduanalCrc.ToString("N2"))</dd><dt class="col-7 text-secondary fw-normal">IVA de facturas locales aceptadas</dt><dd class="col-5 text-end">₡@(_actual.IvaLocalAceptadoCrc.ToString("N2"))</dd><dt class="col-7 text-secondary fw-normal">IVA acreditable (D-104)</dt><dd class="col-5 text-end">₡@(_actual.IvaAcreditableCrc.ToString("N2"))</dd><dt class="col-7 text-secondary fw-normal">PROCOMER / timbres (entran al costo)</dt><dd class="col-5 text-end">₡@((_actual.ProcomerCrc + _actual.TimbresCrc).ToString("N2"))</dd><dt class="col-7">Costo nacionalizado</dt><dd class="col-5 text-end fw-bold">₡@(_actual.CostoNacionalizadoCrc.ToString("N2"))</dd></dl>
                     <div class="table-responsive mt-3"><table class="table table-sm"><thead><tr><th>Artículo</th><th class="text-end">Unidades</th><th class="text-end">Costo proveedor</th><th class="text-end">Log./unidad</th><th class="text-end">Ley 6946/u</th><th class="text-end">IVA aduana/u</th><th class="text-end">Nacionalizado/unidad</th><th></th></tr></thead><tbody>@foreach (var item in _actual.Lineas) { <tr><td>@(item.DescripcionArticulo ?? item.IdArticulo.ToString()) <span class="text-secondary small">· @item.DescripcionProveedor</span></td><td class="text-end">@item.Cantidad</td><td class="text-end">₡@(item.CostoProveedorCrcUnitario.ToString("N6"))</td><td class="text-end">₡@(item.CostoImportacionUnitario.ToString("N6"))</td><td class="text-end">₡@(item.TributoDuaUnitario.ToString("N6"))</td><td class="text-end">₡@(item.IvaAduanalUnitario.ToString("N6"))</td><td class="text-end fw-semibold">₡@(item.CostoNacionalizadoUnitario.ToString("N6"))</td><td>@if (_actual.Estado != 6) { <button class="btn btn-sm btn-link" title="Actualizar tributo DUA de esta línea" @onclick="() => PrepararTributoDua(item)"><i class="bi bi-pencil"></i></button> }</td></tr> }</tbody></table></div>
+                    @if (_actual.Estado < 6 && Sesion.Puede("COMPRAS.IMPORTACIONES", AccionPantalla.Editar))
+                    {
+                        <div class="border rounded p-3 mb-3 bg-body-tertiary">
+                            <label class="form-label fw-semibold" for="archivo-dua">Leer tributos desde el DELIMP o el DUA (PDF)</label>
+                            <InputFile id="archivo-dua" class="form-control" accept=".pdf,application/pdf" OnChange="LeerDuaExpediente" />
+                            <div class="form-text">Se proponen la Ley 6946 y el IVA aduanal de cada línea. Nada se guarda hasta que revise y aplique.</div>
+                            @if (_leyendoDua) { <div class="small mt-2"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Leyendo el PDF…</div> }
+                            @if (!string.IsNullOrWhiteSpace(_duaError)) { <div class="alert alert-danger mt-2 mb-0">@_duaError</div> }
+                            @if (_propuestaDua is not null)
+                            {
+                                @foreach (var aviso in _propuestaDua.Avisos) { <div class="alert alert-warning py-1 px-2 small mt-2 mb-0">@aviso</div> }
+                                @if (_propuestaDua.Extraccion.Tipo == "DESCONOCIDO")
+                                {
+                                    <div class="alert alert-warning mt-2 mb-0">No se reconoció el PDF como comprobante de DUA ni como DELIMP. Capture los tributos a mano.</div>
+                                }
+                                else if (_propuestaDua.Lineas.Count == 0 && _propuestaDua.Extraccion.Tipo == "COMPROBANTE")
+                                {
+                                    <div class="small mt-2">DUA <strong>@_propuestaDua.Extraccion.NumeroDua</strong> · tipo de cambio @_propuestaDua.Extraccion.TipoCambio?.ToString("N2") · CIF US$@_propuestaDua.Extraccion.CifMoneda?.ToString("N2") · tributos ₡@_propuestaDua.Extraccion.TotalTributosCrc?.ToString("N2")</div>
+                                }
+                                else if (_propuestaDua.Lineas.Count > 0)
+                                {
+                                    <div class="small mt-2">Declaración <strong>@_propuestaDua.Extraccion.NumeroDeclaracion</strong> · tipo de cambio @_propuestaDua.Extraccion.TipoCambio?.ToString("N2") · tributos ₡@_propuestaDua.Extraccion.TotalTributosCrc?.ToString("N2")</div>
+                                    <div class="table-responsive mt-2"><table class="table table-sm align-middle mb-2">
+                                        <thead><tr><th>Aplicar</th><th>Línea del DELIMP</th><th>Línea del expediente</th><th class="text-end">Unid.</th><th class="text-end">Ley 6946 / unidad</th><th class="text-end">IVA aduanal / unidad</th></tr></thead>
+                                        <tbody>
+                                        @foreach (var f in _propuestaDua.Lineas)
+                                        {
+                                            <tr class="@(f.RequiereRevision ? "table-warning" : null)">
+                                                <td><input type="checkbox" class="form-check-input" disabled="@(f.IdImportacionLinea is null)" checked="@(_duaAplicar.Contains(f.NumeroLineaDua))" @onchange="e => AlternarLineaDua(f.NumeroLineaDua, (bool)e.Value!)" aria-label="Aplicar la línea @f.NumeroLineaDua" /></td>
+                                                <td>@f.NumeroLineaDua · @f.DescripcionDua</td>
+                                                <td>@if (f.IdImportacionLinea is null) { <span class="text-danger">Sin asociar</span> } else { <span>@(f.CodigoProveedor) · @f.DescripcionExpediente</span>@if (f.Asociacion == "orden") { <span class="badge text-bg-warning ms-1">por orden: revisar</span> } }</td>
+                                                <td class="text-end">@f.Unidades.ToString("N2")</td>
+                                                <td class="text-end">@f.TributoDuaUnitario.ToString("N6")</td>
+                                                <td class="text-end">@f.IvaAduanalUnitario.ToString("N6")</td>
+                                            </tr>
+                                        }
+                                        </tbody></table></div>
+                                    <button class="btn btn-primary btn-sm" disabled="@(_duaAplicar.Count == 0 || _aplicandoDua)" @onclick="AplicarPropuestaDua">Aplicar @_duaAplicar.Count línea(s) seleccionada(s)</button>
+                                }
+                            }
+                        </div>
+                    }
                     @if (_lineaTributoDua is not null)
                     {
                         <div class="row g-2 align-items-end mb-3 border rounded p-2">
@@ -757,6 +802,91 @@
             VencimientoRegistroSanitario = item.VencimientoRegistroSanitario,
         };
     }
+    // ── Lectura del DUA / DELIMP ──────────────────────────────────────────────
+    private string? _duaNuevoMensaje, _duaError;
+    private bool _leyendoDua, _aplicandoDua;
+    private ResultadoPropuestaDuaWebDTO? _propuestaDua;
+    private readonly HashSet<int> _duaAplicar = new();
+
+    private static async Task<ExtraerDeclaracionAduanalWebDTO> LeerArchivoDua(InputFileChangeEventArgs e)
+    {
+        await using var flujo = e.File.OpenReadStream(20 * 1024 * 1024);
+        using var memoria = new MemoryStream();
+        await flujo.CopyToAsync(memoria);
+        return new ExtraerDeclaracionAduanalWebDTO { NombreArchivo = e.File.Name, Contenido = memoria.ToArray() };
+    }
+
+    /// <summary>Al crear: llena número de DUA, tipo de cambio y fecha con lo que traiga el PDF; nunca borra lo ya digitado.</summary>
+    private async Task LeerDuaNuevo(InputFileChangeEventArgs e)
+    {
+        _duaNuevoMensaje = null;
+        try
+        {
+            var respuesta = await Api.ExtraerDua(await LeerArchivoDua(e));
+            var error = await Respuestas.MensajeSiFallaAsync(respuesta, "leer el PDF del DUA");
+            if (!string.IsNullOrEmpty(error)) { _duaNuevoMensaje = error; return; }
+            if (error is not null) return; // sesión vencida: ya se manejó
+            var r = respuesta.Responses!;
+            var llenado = new List<string>();
+            if (r.Tipo == "DESCONOCIDO") { _duaNuevoMensaje = "No se reconoció el PDF como comprobante de DUA ni como DELIMP."; return; }
+            if (!string.IsNullOrWhiteSpace(r.NumeroDua)) { _nueva.Dua = r.NumeroDua; llenado.Add("número de DUA"); }
+            if (r.TipoCambio is > 0) { _nueva.TipoCambioDua = r.TipoCambio.Value; llenado.Add("tipo de cambio"); }
+            if (r.Fecha is { } f) { _nueva.FechaTipoCambioDua = f.ToDateTime(TimeOnly.MinValue); llenado.Add("fecha"); }
+            _duaNuevoMensaje = (llenado.Count == 0 ? "El PDF no trae datos para llenar." : $"Se llenó: {string.Join(", ", llenado)}. Verifíquelo antes de guardar.")
+                + (r.Avisos.Count > 0 ? " " + string.Join(" ", r.Avisos) : "");
+        }
+        catch (Exception ex) { _duaNuevoMensaje = "No se pudo leer el archivo: " + ex.Message; }
+    }
+
+    private async Task LeerDuaExpediente(InputFileChangeEventArgs e)
+    {
+        if (_actual is null) return;
+        _leyendoDua = true; _duaError = null; _propuestaDua = null; _duaAplicar.Clear();
+        StateHasChanged();
+        try
+        {
+            var respuesta = await Api.ProponerDua(_actual.IdImportacion, await LeerArchivoDua(e));
+            var error = await Respuestas.MensajeSiFallaAsync(respuesta, "leer el DUA");
+            if (!string.IsNullOrEmpty(error)) { _duaError = error; return; }
+            if (error is not null) return;
+            _propuestaDua = respuesta.Responses;
+            // Se marcan solo las que se asociaron con certeza (por valor y unidades); las demás las confirma el usuario.
+            foreach (var f in _propuestaDua!.Lineas.Where(x => x.IdImportacionLinea is not null && !x.RequiereRevision)) _duaAplicar.Add(f.NumeroLineaDua);
+        }
+        catch (Exception ex) { _duaError = "No se pudo leer el archivo: " + ex.Message; }
+        finally { _leyendoDua = false; }
+    }
+
+    private void AlternarLineaDua(int numeroLinea, bool marcada)
+    {
+        if (marcada) _duaAplicar.Add(numeroLinea); else _duaAplicar.Remove(numeroLinea);
+    }
+
+    private async Task AplicarPropuestaDua()
+    {
+        if (_actual is null || _propuestaDua is null || _aplicandoDua) return;
+        _aplicandoDua = true; _duaError = null;
+        try
+        {
+            var aplicadas = 0;
+            foreach (var f in _propuestaDua.Lineas.Where(x => x.IdImportacionLinea is not null && _duaAplicar.Contains(x.NumeroLineaDua)))
+            {
+                var respuesta = await Api.ActualizarTributoDua(_actual.IdImportacion, new ActualizarTributoDuaImportacionWebDTO
+                {
+                    IdImportacionLinea = f.IdImportacionLinea!.Value,
+                    TributoDuaUnitario = f.TributoDuaUnitario,
+                    IvaAduanalUnitario = f.IvaAduanalUnitario,
+                });
+                var error = await Respuestas.MensajeSiFallaAsync(respuesta, "guardar la Ley 6946 y el IVA aduanal");
+                if (error is not null) { _duaError = string.IsNullOrEmpty(error) ? null : $"Se aplicaron {aplicadas} línea(s) y se detuvo: {error}"; return; }
+                _actual = respuesta.Responses!; aplicadas++;
+            }
+            _propuestaDua = null; _duaAplicar.Clear();
+            Dialogos.Exito($"Se aplicaron los tributos de {aplicadas} línea(s).");
+        }
+        finally { _aplicandoDua = false; }
+    }
+
     private async Task GuardarTributoDua()
     {
         if (_actual is null || _lineaTributoDua is null) return;

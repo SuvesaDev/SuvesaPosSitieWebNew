@@ -9,6 +9,10 @@ public interface IImportaciones
     Task<ResponseGeneric<ImportacionResumenWebDTO>> Obtener(long idImportacion);
     Task<ResponseGeneric<ResultadoBandejaImportacionesWebDTO>> Bandeja(FiltroBandejaImportacionesWebDTO filtro);
     Task<ResponseGeneric<ResultadoExtraccionFacturaPdfWebDTO>> ExtraerPdf(ExtraerLineasFacturaPdfWebDTO cmd);
+    /// <summary>Lee el PDF de un DUA (comprobante o DELIMP) sin expediente: número, tipo de cambio y fecha.</summary>
+    Task<ResponseGeneric<ResultadoExtraccionDeclaracionAduanalWebDTO>> ExtraerDua(ExtraerDeclaracionAduanalWebDTO cmd);
+    /// <summary>Lee un DUA/DELIMP y propone Ley 6946 e IVA aduanal por línea del expediente. No guarda nada.</summary>
+    Task<ResponseGeneric<ResultadoPropuestaDuaWebDTO>> ProponerDua(long idImportacion, ExtraerDeclaracionAduanalWebDTO cmd);
     Task<ResponseGeneric<ReporteImportacionWebDTO>> Reporte(FiltroReporteImportacionWebDTO filtro);
     Task<ResponseGeneric<ImportacionResumenWebDTO>> Crear(CrearImportacionWebDTO cmd);
     Task<ResponseGeneric<ImportacionResumenWebDTO>> AgregarCosto(long idImportacion, ImportacionCostoWebDTO cmd);

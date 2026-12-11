@@ -40,6 +40,14 @@ public sealed class Importaciones : ProxyBase, IImportaciones
         => Ejecutar(async () => await LecturaEnvelope.Leer<ResultadoExtraccionFacturaPdfWebDTO>(
             await _api.PostAsJsonAsync("api/importaciones/extraer-pdf", cmd, LecturaEnvelope.Json)), "extraer las líneas del PDF");
 
+    public Task<ResponseGeneric<ResultadoExtraccionDeclaracionAduanalWebDTO>> ExtraerDua(ExtraerDeclaracionAduanalWebDTO cmd)
+        => Ejecutar(async () => await LecturaEnvelope.Leer<ResultadoExtraccionDeclaracionAduanalWebDTO>(
+            await _api.PostAsJsonAsync("api/importaciones/extraer-dua", cmd, LecturaEnvelope.Json)), "leer el PDF del DUA");
+
+    public Task<ResponseGeneric<ResultadoPropuestaDuaWebDTO>> ProponerDua(long idImportacion, ExtraerDeclaracionAduanalWebDTO cmd)
+        => Ejecutar(async () => await LecturaEnvelope.Leer<ResultadoPropuestaDuaWebDTO>(
+            await _api.PostAsJsonAsync($"api/importaciones/{idImportacion}/proponer-dua", cmd, LecturaEnvelope.Json)), "leer el DUA del expediente");
+
     public Task<ResponseGeneric<ReporteImportacionWebDTO>> Reporte(FiltroReporteImportacionWebDTO filtro)
         => Ejecutar(async () =>
         {

@@ -229,3 +229,58 @@ public sealed class ImportacionLineaResultadoWebDTO : ImportacionLineaWebDTO
     public decimal CostoNacionalizadoUnitario { get; set; }
     public string? DescripcionArticulo { get; set; }
 }
+
+public sealed class ExtraerDeclaracionAduanalWebDTO
+{
+    public string NombreArchivo { get; set; } = "";
+    public byte[] Contenido { get; set; } = Array.Empty<byte>();
+}
+
+public sealed class LineaDeclaracionAduanalWebDTO
+{
+    public int NumeroLinea { get; set; }
+    public string? Partida { get; set; }
+    public string Descripcion { get; set; } = "";
+    public decimal? Unidades { get; set; }
+    public decimal? ValorFactura { get; set; }
+    public decimal? IvaAduanalCrc { get; set; }
+    public decimal? Ley6946Crc { get; set; }
+}
+
+public sealed class ResultadoExtraccionDeclaracionAduanalWebDTO
+{
+    /// <summary>"DELIMP", "COMPROBANTE" o "DESCONOCIDO".</summary>
+    public string Tipo { get; set; } = "DESCONOCIDO";
+    public bool TextoExtraido { get; set; }
+    public string? NumeroDua { get; set; }
+    public string? NumeroDeclaracion { get; set; }
+    public DateOnly? Fecha { get; set; }
+    public decimal? TipoCambio { get; set; }
+    public decimal? CifMoneda { get; set; }
+    public decimal? TotalTributosCrc { get; set; }
+    public List<LineaDeclaracionAduanalWebDTO> Lineas { get; set; } = new();
+    public List<string> Avisos { get; set; } = new();
+}
+
+public sealed class LineaPropuestaDuaWebDTO
+{
+    public int NumeroLineaDua { get; set; }
+    public string DescripcionDua { get; set; } = "";
+    public long? IdImportacionLinea { get; set; }
+    public string? CodigoProveedor { get; set; }
+    public string? DescripcionExpediente { get; set; }
+    public string? Asociacion { get; set; }
+    public decimal Unidades { get; set; }
+    public decimal TributoDuaUnitario { get; set; }
+    public decimal IvaAduanalUnitario { get; set; }
+    public decimal Ley6946Crc { get; set; }
+    public decimal IvaAduanalCrc { get; set; }
+    public bool RequiereRevision { get; set; }
+}
+
+public sealed class ResultadoPropuestaDuaWebDTO
+{
+    public ResultadoExtraccionDeclaracionAduanalWebDTO Extraccion { get; set; } = new();
+    public List<LineaPropuestaDuaWebDTO> Lineas { get; set; } = new();
+    public List<string> Avisos { get; set; } = new();
+}
