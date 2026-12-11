@@ -79,6 +79,16 @@ public sealed class ImportacionesAnularProxyTests
         Assert.Equal(new DateOnly(2026, 12, 4), respuesta.Responses.Fecha);
     }
 
+    [Fact]
+    public async Task ExtraerPdf_RecibeElMotivoPorElQueNoHayOcr()
+    {
+        var handler = new CapturaHandler("""{"status":0,"responses":{"textoExtraido":false,"ocrDisponible":false,"motivoOcrNoDisponible":"No se encontro Tesseract en 'C:/x/tesseract.exe'.","paginasProcesadas":1,"lineas":[]}}""");
+        var respuesta = await Crear(handler).ExtraerPdf(new ExtraerLineasFacturaPdfWebDTO { NombreArchivo = "escaneada.pdf", Contenido = [1] });
+
+        Assert.False(respuesta.Responses!.OcrDisponible);
+        Assert.Contains("tesseract.exe", respuesta.Responses.MotivoOcrNoDisponible);
+    }
+
     private static Importaciones Crear(CapturaHandler handler)
         => new(new FabricaHttp(new HttpClient(handler) { BaseAddress = new Uri("https://seepos.test/") }), new SesionPrueba(), NullLogger<Importaciones>.Instance);
 

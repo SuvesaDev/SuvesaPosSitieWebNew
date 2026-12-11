@@ -185,6 +185,8 @@ public sealed class ResultadoExtraccionFacturaPdfWebDTO
     public bool LeidoPorOcr { get; set; }
     /// <summary>El servidor tiene OCR y se intentó leer el PDF escaneado con él.</summary>
     public bool OcrDisponible { get; set; }
+    /// <summary>Por qué no se pudo usar el OCR en un PDF sin texto. Vacío si el API es anterior al OCR.</summary>
+    public string? MotivoOcrNoDisponible { get; set; }
     public int PaginasProcesadas { get; set; }
     public List<LineaCandidataFacturaPdfWebDTO> Lineas { get; set; } = new();
 }

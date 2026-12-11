@@ -289,10 +289,6 @@
             {
                 <div class="alert alert-info"><i class="bi bi-eye me-1" aria-hidden="true"></i>Este PDF es una imagen escaneada: se leyó con reconocimiento de texto (OCR). Puede haber errores en códigos, cantidades y precios, y faltar líneas. <strong>Revise cada línea contra la factura</strong> antes de aplicar.</div>
             }
-            @if (!_pdfTextoExtraido)
-            {
-                <div class="alert alert-warning">No se pudo leer texto de este PDF (probablemente es una imagen escaneada). Puede cerrar y adjuntarlo igual como evidencia, capturando las líneas manualmente.</div>
-            }
             @if (_editorPdf == EditorPdf.Busqueda)
             {
                 <div class="border rounded p-3 mb-3 bg-body-tertiary">
@@ -380,9 +376,18 @@
         {
             @if (!_pdfTextoExtraido)
             {
-                <div class="alert alert-warning">Este PDF no trae texto (es una imagen escaneada) @(_pdfOcrDisponible ? "y el reconocimiento de texto (OCR) no encontró texto legible. Pruebe con un PDF más nítido." : "y este servidor no tiene reconocimiento de texto (OCR) instalado.") Capture las líneas a mano.</div>
+                <div class="alert alert-warning">
+                    Este PDF no trae texto (es una imagen escaneada).
+                    @if (_pdfOcrDisponible) { <span>El reconocimiento de texto (OCR) no encontró texto legible: pruebe con un PDF más nítido.</span> }
+                    else if (!string.IsNullOrWhiteSpace(_pdfMotivoOcr)) { <span>No se pudo usar el reconocimiento de texto (OCR): @_pdfMotivoOcr</span> }
+                    else { <span>El API no informó si tiene reconocimiento de texto (OCR): probablemente no es la versión que lo incluye y hay que desplegar el API actual.</span> }
+                    Puede capturar las líneas a mano, o cerrar y adjuntar el archivo solo como evidencia.
+                </div>
             }
-            <div class="alert alert-warning">No se encontraron líneas de artículo en este PDF. Puede agregarlas aquí, o cerrar y adjuntar el archivo solo como evidencia.</div>
+            else
+            {
+                <div class="alert alert-warning">No se encontraron líneas de artículo en este PDF. Puede agregarlas aquí, o cerrar y adjuntar el archivo solo como evidencia.</div>
+            }
             <button type="button" class="btn btn-sm btn-outline-primary" @onclick="AgregarLineaPdf"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Agregar línea</button>
         }
     </BodyTemplate>
@@ -452,6 +457,7 @@
 
     private HxModal _modalImportarPdf = default!;
     private bool _extrayendoPdf, _pdfIntentado, _pdfTextoExtraido, _pdfLeidoPorOcr, _pdfOcrDisponible, _buscandoArticuloPdf;
+    private string? _pdfMotivoOcr;
     // Dentro del modal del PDF NUNCA se abre otro cuadro (IServicioDialogos / Respuestas.DatoAsync): HxModal cierra
     // el modal abierto cuando se abre otro y se perdían las líneas extraídas. Avisos y confirmaciones van en línea.
     private string? _pdfAviso;
@@ -568,6 +574,7 @@
         _pdfCandidatas.Clear();
         _pdfIntentado = false;
         _pdfLeidoPorOcr = _pdfOcrDisponible = false;
+        _pdfMotivoOcr = null;
         _pdfAviso = null;
         _pdfConfirmaQuitar = null;
         _nombreArchivoPdf = string.Empty;
@@ -584,6 +591,7 @@
         _pdfCandidatas.Clear();
         _pdfIntentado = false;
         _pdfLeidoPorOcr = _pdfOcrDisponible = false;
+        _pdfMotivoOcr = null;
         _pdfAviso = null;
         _pdfConfirmaQuitar = null;
         CancelarEditorPdf();
@@ -603,6 +611,7 @@
                 _pdfTextoExtraido = resultado.TextoExtraido;
                 _pdfLeidoPorOcr = resultado.LeidoPorOcr;
                 _pdfOcrDisponible = resultado.OcrDisponible;
+                _pdfMotivoOcr = resultado.MotivoOcrNoDisponible;
                 _pdfCandidatas = resultado.Lineas.Select(l => new LineaCandidataPdf
                 {
                     NumeroLinea = l.NumeroLinea,
