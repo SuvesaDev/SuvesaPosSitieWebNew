@@ -257,8 +257,10 @@
         {
             if (sucursalEncendida is bool encendida)
                 ContextoContabilidad.NotificarSucursal(_idSucursal, encendida);
-            Dialogos.Exito("Listo.");
+            // Primero se recarga el estado y se repinta; el aviso va al final (C-2: el estado quedaba viejo hasta recargar).
             await AlCambiarSeleccion();
+            StateHasChanged();
+            Dialogos.Exito("Listo.");
         }
     }
 }

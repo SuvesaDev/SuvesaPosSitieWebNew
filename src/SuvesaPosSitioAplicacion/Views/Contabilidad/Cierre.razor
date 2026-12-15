@@ -125,6 +125,10 @@
                                         <li>@detalle</li>
                                     }
                                 </ul>
+                                @if (_checklist.Detalles!.Any(d => d.Contains("sin evento", StringComparison.OrdinalIgnoreCase) || d.Contains("no tienen evento", StringComparison.OrdinalIgnoreCase)))
+                                {
+                                    <a class="btn btn-sm btn-outline-primary mt-2" href="/accounting/inbox">Ir a Bandeja → Integridad para regularizar</a>
+                                }
                             }
                             @if (_checklist.PuedeCerrar == true)
                             {

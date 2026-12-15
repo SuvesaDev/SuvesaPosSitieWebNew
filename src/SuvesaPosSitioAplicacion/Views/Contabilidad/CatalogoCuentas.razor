@@ -444,10 +444,12 @@
         _guardando = false;
         if (await Respuestas.CorrectaAsync(respuesta, "cargar el catálogo inicial"))
         {
+            // Se refresca antes del aviso: InformarAsync espera al clic en Aceptar y la pantalla se quedaba en "no tiene cuentas" (C-2).
+            await CargarCuentas();
+            StateHasChanged();
             await Dialogos.InformarAsync(
                 $"Se cargaron {respuesta.Responses} cuentas. Puede corregirlas mientras no tengan pólizas. También quedaron plantillas en borrador: el diario no las usa hasta que las active en Plantillas. Venta, nota de crédito y compra ya separan base, descuento e IVA. Revise la cuenta de caja o banco antes de activar el cobro y el pago.",
                 "Catálogo cargado");
-            await CargarCuentas();
         }
     }
 
