@@ -63,10 +63,10 @@
                 @if (_instrumentos.Count == 0) { <p class="text-secondary small mb-0">No hay instrumentos de confirmación para los criterios seleccionados.</p> }
                 else
                 {
-                    <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Tipo</th><th>Referencia</th><th>Número</th><th>Banco</th><th>Responsable</th><th>Alerta</th><th>Vence</th><th class="text-end">Monto</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead><tbody>
+                    <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Tipo</th><th>Referencia</th><th>Número</th><th>Nº del banco</th><th>Banco</th><th>Responsable</th><th>Alerta</th><th>Vence</th><th class="text-end">Monto</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead><tbody>
                     @foreach (var i in _instrumentos)
                     {
-                        <tr><td>@TipoTexto(i)</td><td><code>@i.Referencia</code></td><td>@(i.NumeroCheque ?? "-")</td><td>@BancoTexto(i.IdBanco)</td><td>@i.Responsable</td><td>@i.FechaAlertaUtc.ToLocalTime().ToString("dd/MM/yyyy")</td><td>@i.FechaLimiteUtc.ToLocalTime().ToString("dd/MM/yyyy")</td><td class="text-end">@Formato.Importe(i.Monto)</td><td><span class="badge @ClaseEstado(i.Estado)">@TextoEstado(i.Estado)</span></td><td class="text-end">
+                        <tr><td>@TipoTexto(i)</td><td><code>@i.Referencia</code></td><td>@(i.NumeroCheque ?? "-")</td><td>@(i.NumeroDepositoBanco is null ? "-" : $"{i.NumeroDepositoBanco} · {i.FechaDepositoBanco:dd/MM/yyyy}")</td><td>@BancoTexto(i.IdBanco)</td><td>@i.Responsable</td><td>@i.FechaAlertaUtc.ToLocalTime().ToString("dd/MM/yyyy")</td><td>@i.FechaLimiteUtc.ToLocalTime().ToString("dd/MM/yyyy")</td><td class="text-end">@Formato.Importe(i.Monto)</td><td><span class="badge @ClaseEstado(i.Estado)">@TextoEstado(i.Estado)</span></td><td class="text-end">
                         @if (Sesion.Puede(Codigo, AccionPantalla.Editar) && i.Estado == "PendienteConfirmacion")
                         {
                             <button class="btn btn-sm btn-success me-1" @onclick="() => ConfirmarInstrumento(i)">Confirmar</button>
@@ -74,6 +74,7 @@
                             <button class="btn btn-sm btn-outline-warning" @onclick="() => RecuperarInstrumento(i)">Recuperación</button>
                         }
                         else if (Sesion.Puede(Codigo, AccionPantalla.Editar) && i.Estado == "Recuperacion") { <button class="btn btn-sm btn-outline-success" @onclick="() => CobrarInstrumento(i)">Marcar cobrado</button> }
+                        <button class="btn btn-sm btn-outline-primary ms-1" title="Ver el recibo y las facturas que se pagan" disabled="@(!TieneDocumentos(i))" @onclick="() => VerDocumentos(i)"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
                         <button class="btn btn-sm btn-outline-secondary ms-1" @onclick="() => VerHistorial(i)">Historial</button>
                         </td></tr>
                     }
@@ -177,6 +178,44 @@
     }
 </AppModal>
 
+<AppModal @ref="_modalConfirmar" Titulo="Confirmar depósito"
+          Subtitulo="@(_instrumentoConfirmando is null ? null : $"Referencia del cliente · {_instrumentoConfirmando.Referencia} · {Formato.Importe(_instrumentoConfirmando.Monto)}")"
+          Tamano="ModalSize.Regular" AlGuardar="GuardarConfirmacion" Guardando="_guardandoConfirmacion"
+          PuedeGuardar="@(_instrumentoConfirmando is not null && !string.IsNullOrWhiteSpace(_numeroBanco) && _fechaBanco.HasValue)"
+          TextoGuardar="Confirmar depósito">
+    @if (_instrumentoConfirmando is not null)
+    {
+        <div class="alert alert-info small">
+            Escriba el número y la fecha que aparecen en la <strong>boleta del banco</strong>. Pueden ser distintos de la referencia que dio el cliente
+            (a veces es de otro banco). El número del banco no se puede repetir.
+        </div>
+        @if (TieneDocumentos(_instrumentoConfirmando))
+        {
+            <div class="mb-3">
+                <div class="form-label">Lo que se está pagando</div>
+                @DocumentosPago(_instrumentoConfirmando)
+            </div>
+        }
+        <div class="row g-3">
+            <div class="col-12 col-md-7">
+                <label class="form-label" for="numero-banco">Número de depósito del banco <span class="text-danger">*</span></label>
+                <input id="numero-banco" class="form-control" maxlength="50" autocomplete="off" @bind="_numeroBanco" @bind:event="oninput" />
+            </div>
+            <div class="col-12 col-md-5">
+                <label class="form-label" for="fecha-banco">Fecha del depósito <span class="text-danger">*</span></label>
+                <input id="fecha-banco" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")"
+                       value="@(_fechaBanco?.ToString("yyyy-MM-dd"))" @onchange="e => _fechaBanco = DateTime.TryParse(e.Value?.ToString(), out var f) ? f.Date : null" />
+            </div>
+        </div>
+    }
+</AppModal>
+
+<AppModal @ref="_modalDocumentos" Titulo="Documentos del pago"
+          Subtitulo="@(_instrumentoDocumentos is null ? null : $"{TipoTexto(_instrumentoDocumentos)} · {_instrumentoDocumentos.Referencia}")"
+          Tamano="ModalSize.Regular" TextoCancelar="Cerrar">
+    @if (_instrumentoDocumentos is not null) { @DocumentosPago(_instrumentoDocumentos) }
+</AppModal>
+
 <AppModal @ref="_modalHistorial" Titulo="Historial del instrumento"
           Subtitulo="@(_instrumentoHistorial is null ? null : $"{TipoTexto(_instrumentoHistorial)} · {_instrumentoHistorial.Referencia}")"
           Tamano="ModalSize.Regular" TextoCancelar="Cerrar">
@@ -225,6 +264,12 @@
     private string _estadoInstrumento = "PendienteConfirmacion", _tipoInstrumento = "";
     private bool _cargandoInstrumentos;
     private InstrumentoConfirmacionWebDTO? _instrumentoEditando;
+    private AppModal _modalConfirmar = default!;
+    private AppModal _modalDocumentos = default!;
+    private InstrumentoConfirmacionWebDTO? _instrumentoConfirmando, _instrumentoDocumentos;
+    private string _numeroBanco = string.Empty;
+    private DateTime? _fechaBanco;
+    private bool _guardandoConfirmacion;
     private string _estadoCambio = string.Empty;
     private string _motivoCambio = string.Empty;
     private bool _guardandoCambio;
@@ -332,7 +377,54 @@
         return _modalHistorial.MostrarAsync();
     }
 
-    private Task ConfirmarInstrumento(InstrumentoConfirmacionWebDTO i) => CambiarEstado(i, "Confirmado");
+    // Un depósito se confirma con el número y la fecha de la boleta del banco; un cheque se confirma directo.
+    private async Task ConfirmarInstrumento(InstrumentoConfirmacionWebDTO i)
+    {
+        if (i.Tipo == "Cheque") { await CambiarEstado(i, "Confirmado"); return; }
+        _instrumentoConfirmando = i;
+        _numeroBanco = string.Empty;
+        _fechaBanco = i.FechaCaptura.ToLocalTime().Date > DateTime.Today ? DateTime.Today : i.FechaCaptura.ToLocalTime().Date;
+        await _modalConfirmar.MostrarAsync();
+    }
+
+    private async Task GuardarConfirmacion()
+    {
+        if (_instrumentoConfirmando is null || _guardandoConfirmacion || string.IsNullOrWhiteSpace(_numeroBanco) || !_fechaBanco.HasValue) return;
+        _guardandoConfirmacion = true;
+        try
+        {
+            if (!await Respuestas.CorrectaAsync(await Instrumentos.CambiarEstado(_instrumentoConfirmando.Id,
+                    new CambioEstadoInstrumentoWebDTO { Estado = "Confirmado", NumeroDepositoBanco = _numeroBanco.Trim(), FechaDepositoBanco = _fechaBanco }, Clave), "confirmar el depósito")) return;
+            await _modalConfirmar.OcultarAsync();
+            Dialogos.Exito("Depósito confirmado.");
+            await CargarInstrumentos();
+        }
+        finally { _guardandoConfirmacion = false; }
+    }
+
+    private static bool TieneDocumentos(InstrumentoConfirmacionWebDTO i) => i.IdCobro is > 0 || i.Aplicaciones.Any(a => !string.IsNullOrEmpty(a.SlugDocumento));
+
+    private Task VerDocumentos(InstrumentoConfirmacionWebDTO i)
+    {
+        _instrumentoDocumentos = i;
+        return _modalDocumentos.MostrarAsync();
+    }
+
+    // Enlaces a los PDF que ya genera el sitio (/documentos/{tipo}/{id}/pdf): se abren en una pestaña nueva.
+    private RenderFragment DocumentosPago(InstrumentoConfirmacionWebDTO i) => @<div class="d-flex flex-column gap-2">
+        @if (i.IdCobro is > 0)
+        {
+            <a class="btn btn-outline-primary text-start" target="_blank" rel="noopener" href="/documentos/recibo-cobro/@i.IdCobro/pdf">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Recibo de cobro (PDF)
+            </a>
+        }
+        @foreach (var a in i.Aplicaciones.Where(a => !string.IsNullOrEmpty(a.SlugDocumento)))
+        {
+            <a class="btn btn-outline-secondary text-start" target="_blank" rel="noopener" href="/documentos/@a.SlugDocumento/@a.IdVenta/pdf">
+                <i class="bi bi-file-earmark-pdf me-1"></i>@(a.SlugDocumento == "tiquete-electronico" ? "Tiquete" : "Factura") @a.NumFactura · @Formato.Importe(a.Monto) (PDF)
+            </a>
+        }
+    </div>;
     private Task NoConfirmarInstrumento(InstrumentoConfirmacionWebDTO i) => CambiarEstado(i, i.Tipo == "Cheque" ? "Rechazado" : "NoConfirmado");
     private Task RecuperarInstrumento(InstrumentoConfirmacionWebDTO i) => CambiarEstado(i, "Recuperacion");
     private Task CobrarInstrumento(InstrumentoConfirmacionWebDTO i) => CambiarEstado(i, "Cobrado");

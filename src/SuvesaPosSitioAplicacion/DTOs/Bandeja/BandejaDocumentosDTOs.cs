@@ -10,6 +10,8 @@ public sealed class BandejaDocumentosFiltro
     public DateTime Desde { get; set; }
     public DateTime Hasta { get; set; }
     public string? Texto { get; set; }
+    /// <summary>Consecutivo exacto; cuando viene, el API ignora el rango de fechas.</summary>
+    public string? Consecutivo { get; set; }
     public string? EstadoHacienda { get; set; }
     public int? IdSucursal { get; set; }
     public int? IdEmisor { get; set; }
