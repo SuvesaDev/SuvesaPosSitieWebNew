@@ -104,6 +104,10 @@ def preorden_codigos(raices):
             es_grupo_catalogos = mcod == "PARAMETROS" and cadena[0] == "Catálogos"
             modulo_codigo = "CATALOGOS" if es_grupo_catalogos or mcod == "CATALOGOS" else mcod
             tramo = cadena[1:] if es_grupo_catalogos else cadena
+            # Contabilidad se agrupa en subgrupos solo para presentarse: cada nodo conserva
+            # el codigo plano CONTABILIDAD.<SLUG> (los roles ya asignados no se invalidan).
+            if mcod == "CONTABILIDAD":
+                tramo = cadena[-1:]
             codigos.append(modulo_codigo if not tramo else modulo_codigo + "." + ".".join(slug(t) for t in tramo))
             for h in nodo["hijos"]:
                 visita(h, modulo_codigo, cadena[1:] + [h["titulo"]] if modulo_codigo == "CATALOGOS" else cadena + [h["titulo"]])

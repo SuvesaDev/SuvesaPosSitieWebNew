@@ -1068,183 +1068,239 @@ public static partial class MenuSeePos
             {
                 new ItemMenu
                 {
-                    Titulo = "Configuración emisor",
-                    Codigo = "CONTABILIDAD.CONFIGURACION_EMISOR",
-                    Ruta = "/accounting/issuer-setup",
+                    Titulo = "Arranque",
+                    Codigo = "CONTABILIDAD.ARRANQUE",
+                    Hijos = new ItemMenu[]
+                    {
+                        new ItemMenu
+                        {
+                            Titulo = "Configuración emisor",
+                            Codigo = "CONTABILIDAD.CONFIGURACION_EMISOR",
+                            Ruta = "/accounting/issuer-setup",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Puesta en marcha",
+                            Codigo = "CONTABILIDAD.PUESTA_EN_MARCHA",
+                            Ruta = "/accounting/go-live",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Saldos iniciales",
+                            Codigo = "CONTABILIDAD.SALDOS_INICIALES",
+                            Ruta = "/accounting/opening-balances",
+                        },
+                    }
                 },
                 new ItemMenu
                 {
-                    Titulo = "Catálogo cuentas",
-                    Codigo = "CONTABILIDAD.CATALOGO_CUENTAS",
-                    Ruta = "/accounting/chart-of-accounts",
+                    Titulo = "Catálogos y parámetros",
+                    Codigo = "CONTABILIDAD.CATALOGOS_Y_PARAMETROS",
+                    Hijos = new ItemMenu[]
+                    {
+                        new ItemMenu
+                        {
+                            Titulo = "Catálogo cuentas",
+                            Codigo = "CONTABILIDAD.CATALOGO_CUENTAS",
+                            Ruta = "/accounting/chart-of-accounts",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Dimensiones",
+                            Codigo = "CONTABILIDAD.DIMENSIONES",
+                            Ruta = "/accounting/dimensions",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Plantillas",
+                            Codigo = "CONTABILIDAD.PLANTILLAS",
+                            Ruta = "/accounting/templates",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Procesadores de pago",
+                            Codigo = "CONTABILIDAD.PROCESADORES_DE_PAGO",
+                            Ruta = "/accounting/payment-processors",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Tipos de cambio",
+                            Codigo = "CONTABILIDAD.TIPOS_DE_CAMBIO",
+                            Ruta = "/accounting/exchange-rates",
+                        },
+                    }
                 },
                 new ItemMenu
                 {
-                    Titulo = "Dimensiones",
-                    Codigo = "CONTABILIDAD.DIMENSIONES",
-                    Ruta = "/accounting/dimensions",
+                    Titulo = "Operación diaria",
+                    Codigo = "CONTABILIDAD.OPERACION_DIARIA",
+                    Hijos = new ItemMenu[]
+                    {
+                        new ItemMenu
+                        {
+                            Titulo = "Bandeja",
+                            Codigo = "CONTABILIDAD.BANDEJA",
+                            Ruta = "/accounting/inbox",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Reproceso",
+                            Codigo = "CONTABILIDAD.REPROCESO",
+                            Ruta = "/accounting/reprocessing",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Gastos",
+                            Codigo = "CONTABILIDAD.GASTOS",
+                            Ruta = "/accounting/expenses",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Diario",
+                            Codigo = "CONTABILIDAD.DIARIO",
+                            Ruta = "/accounting/journal",
+                        },
+                    }
                 },
                 new ItemMenu
                 {
-                    Titulo = "Plantillas",
-                    Codigo = "CONTABILIDAD.PLANTILLAS",
-                    Ruta = "/accounting/templates",
+                    Titulo = "Libros y auxiliares",
+                    Codigo = "CONTABILIDAD.LIBROS_Y_AUXILIARES",
+                    Hijos = new ItemMenu[]
+                    {
+                        new ItemMenu
+                        {
+                            Titulo = "Mayor",
+                            Codigo = "CONTABILIDAD.MAYOR",
+                            Ruta = "/accounting/ledger",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Auxiliar CxC",
+                            Codigo = "CONTABILIDAD.AUXILIAR_CXC",
+                            Ruta = "/accounting/subledger-ar",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Auxiliar CxP",
+                            Codigo = "CONTABILIDAD.AUXILIAR_CXP",
+                            Ruta = "/accounting/subledger-ap",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Auxiliar Inventario",
+                            Codigo = "CONTABILIDAD.AUXILIAR_INVENTARIO",
+                            Ruta = "/accounting/subledger-inventory",
+                        },
+                    }
                 },
                 new ItemMenu
                 {
-                    Titulo = "Bandeja",
-                    Codigo = "CONTABILIDAD.BANDEJA",
-                    Ruta = "/accounting/inbox",
+                    Titulo = "Cierre del período",
+                    Codigo = "CONTABILIDAD.CIERRE_DEL_PERIODO",
+                    Hijos = new ItemMenu[]
+                    {
+                        new ItemMenu
+                        {
+                            Titulo = "Conciliación contra el mayor",
+                            Codigo = "CONTABILIDAD.CONCILIACION_CONTRA_EL_MAYOR",
+                            Ruta = "/accounting/ledger-reconciliation",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Revaluación",
+                            Codigo = "CONTABILIDAD.REVALUACION",
+                            Ruta = "/accounting/revaluation",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Reclasificación de inventario",
+                            Codigo = "CONTABILIDAD.RECLASIFICACION_DE_INVENTARIO",
+                            Ruta = "/accounting/inventory-reclassification",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Diferencias de caja",
+                            Codigo = "CONTABILIDAD.DIFERENCIAS_DE_CAJA",
+                            Ruta = "/accounting/cash-differences",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Deducibilidad",
+                            Codigo = "CONTABILIDAD.DEDUCIBILIDAD",
+                            Ruta = "/accounting/deductibility",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Cierre",
+                            Codigo = "CONTABILIDAD.CIERRE",
+                            Ruta = "/accounting/close",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Cierre anual",
+                            Codigo = "CONTABILIDAD.CIERRE_ANUAL",
+                            Ruta = "/accounting/annual-close",
+                        },
+                    }
                 },
                 new ItemMenu
                 {
-                    Titulo = "Reproceso",
-                    Codigo = "CONTABILIDAD.REPROCESO",
-                    Ruta = "/accounting/reprocessing",
+                    Titulo = "Estados financieros",
+                    Codigo = "CONTABILIDAD.ESTADOS_FINANCIEROS",
+                    Hijos = new ItemMenu[]
+                    {
+                        new ItemMenu
+                        {
+                            Titulo = "Balanza",
+                            Codigo = "CONTABILIDAD.BALANZA",
+                            Ruta = "/accounting/trial-balance",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Estado de resultados",
+                            Codigo = "CONTABILIDAD.ESTADO_DE_RESULTADOS",
+                            Ruta = "/accounting/income-statement",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Balance general",
+                            Codigo = "CONTABILIDAD.BALANCE_GENERAL",
+                            Ruta = "/accounting/balance-sheet",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Flujo de efectivo",
+                            Codigo = "CONTABILIDAD.FLUJO_DE_EFECTIVO",
+                            Ruta = "/accounting/cash-flow",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Estados NIIF PYMES",
+                            Codigo = "CONTABILIDAD.ESTADOS_NIIF_PYMES",
+                            Ruta = "/accounting/financial-statements",
+                        },
+                    }
                 },
                 new ItemMenu
                 {
-                    Titulo = "Diario",
-                    Codigo = "CONTABILIDAD.DIARIO",
-                    Ruta = "/accounting/journal",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Mayor",
-                    Codigo = "CONTABILIDAD.MAYOR",
-                    Ruta = "/accounting/ledger",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Auxiliar CxC",
-                    Codigo = "CONTABILIDAD.AUXILIAR_CXC",
-                    Ruta = "/accounting/subledger-ar",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Auxiliar CxP",
-                    Codigo = "CONTABILIDAD.AUXILIAR_CXP",
-                    Ruta = "/accounting/subledger-ap",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Auxiliar Inventario",
-                    Codigo = "CONTABILIDAD.AUXILIAR_INVENTARIO",
-                    Ruta = "/accounting/subledger-inventory",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Bitácora",
-                    Codigo = "CONTABILIDAD.BITACORA",
-                    Ruta = "/accounting/audit-log",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Cierre",
-                    Codigo = "CONTABILIDAD.CIERRE",
-                    Ruta = "/accounting/close",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Cierre anual",
-                    Codigo = "CONTABILIDAD.CIERRE_ANUAL",
-                    Ruta = "/accounting/annual-close",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Aprobaciones",
-                    Codigo = "CONTABILIDAD.APROBACIONES",
-                    Ruta = "/accounting/approvals",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Tipos de cambio",
-                    Codigo = "CONTABILIDAD.TIPOS_DE_CAMBIO",
-                    Ruta = "/accounting/exchange-rates",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Revaluación",
-                    Codigo = "CONTABILIDAD.REVALUACION",
-                    Ruta = "/accounting/revaluation",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Procesadores de pago",
-                    Codigo = "CONTABILIDAD.PROCESADORES_DE_PAGO",
-                    Ruta = "/accounting/payment-processors",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Gastos",
-                    Codigo = "CONTABILIDAD.GASTOS",
-                    Ruta = "/accounting/expenses",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Diferencias de caja",
-                    Codigo = "CONTABILIDAD.DIFERENCIAS_DE_CAJA",
-                    Ruta = "/accounting/cash-differences",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Deducibilidad",
-                    Codigo = "CONTABILIDAD.DEDUCIBILIDAD",
-                    Ruta = "/accounting/deductibility",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Reclasificación de inventario",
-                    Codigo = "CONTABILIDAD.RECLASIFICACION_DE_INVENTARIO",
-                    Ruta = "/accounting/inventory-reclassification",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Conciliación contra el mayor",
-                    Codigo = "CONTABILIDAD.CONCILIACION_CONTRA_EL_MAYOR",
-                    Ruta = "/accounting/ledger-reconciliation",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Saldos iniciales",
-                    Codigo = "CONTABILIDAD.SALDOS_INICIALES",
-                    Ruta = "/accounting/opening-balances",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Puesta en marcha",
-                    Codigo = "CONTABILIDAD.PUESTA_EN_MARCHA",
-                    Ruta = "/accounting/go-live",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Balanza",
-                    Codigo = "CONTABILIDAD.BALANZA",
-                    Ruta = "/accounting/trial-balance",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Estado de resultados",
-                    Codigo = "CONTABILIDAD.ESTADO_DE_RESULTADOS",
-                    Ruta = "/accounting/income-statement",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Balance general",
-                    Codigo = "CONTABILIDAD.BALANCE_GENERAL",
-                    Ruta = "/accounting/balance-sheet",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Flujo de efectivo",
-                    Codigo = "CONTABILIDAD.FLUJO_DE_EFECTIVO",
-                    Ruta = "/accounting/cash-flow",
-                },
-                new ItemMenu
-                {
-                    Titulo = "Estados NIIF PYMES",
-                    Codigo = "CONTABILIDAD.ESTADOS_NIIF_PYMES",
-                    Ruta = "/accounting/financial-statements",
+                    Titulo = "Control interno",
+                    Codigo = "CONTABILIDAD.CONTROL_INTERNO",
+                    Hijos = new ItemMenu[]
+                    {
+                        new ItemMenu
+                        {
+                            Titulo = "Aprobaciones",
+                            Codigo = "CONTABILIDAD.APROBACIONES",
+                            Ruta = "/accounting/approvals",
+                        },
+                        new ItemMenu
+                        {
+                            Titulo = "Bitácora",
+                            Codigo = "CONTABILIDAD.BITACORA",
+                            Ruta = "/accounting/audit-log",
+                        },
+                    }
                 },
             }
         }

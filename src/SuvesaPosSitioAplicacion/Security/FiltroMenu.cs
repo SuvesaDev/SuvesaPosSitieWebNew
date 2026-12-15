@@ -51,7 +51,9 @@ public static class FiltroMenu
             return string.Equals(item.Codigo, "CONTABILIDAD", StringComparison.OrdinalIgnoreCase);
         if (contabilidad.HabilitadaEmisorActual)
             return false;
+        // El grupo "Arranque" contiene Configuración emisor: sin él no se llega a la hoja.
         return !string.Equals(item.Codigo, "CONTABILIDAD", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(item.Codigo, "CONTABILIDAD.ARRANQUE", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(item.Codigo, "CONTABILIDAD.CONFIGURACION_EMISOR", StringComparison.OrdinalIgnoreCase);
     }
 }

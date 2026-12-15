@@ -155,7 +155,8 @@ public class FiltroMenuTests
         // Autorizaciones de crédito) + 3 (IVA Repercutido, Soportado y Prorrata).
         // + 1 (Ventas → Nota de crédito externa) + 17 (módulo Gestión Comercial: parámetros, calendario, catálogos, clasificaciones, coberturas,
         // metas, centro de alertas y supervisión, panel de metas, atribución del SAC, faltantes y venta cruzada), que llegaron de develop.
-        Assert.Equal(181, Contar(MenuSeePos.Items));   // 163 + los 18 de develop + Recibos de cobro; develop suma "Consulta de Arqueos" y quita "Bodega → Ubicaciones" (ya está en Catálogos)
+        Assert.Equal(188, Contar(MenuSeePos.Items));   // +7 subgrupos de Contabilidad (solo presentación; las hojas conservan su código)
+        //   // 163 + los 18 de develop + Recibos de cobro; develop suma "Consulta de Arqueos" y quita "Bodega → Ubicaciones" (ya está en Catálogos)
     }
 
     private sealed class ContabilidadFalsa : IContextoContabilidad
@@ -168,6 +169,19 @@ public class FiltroMenuTests
         public event Action? Cambio { add { } remove { } }
     }
 
+    private static ItemMenu HojaContabilidad(ItemMenu raiz, string codigo)
+        => raiz.Hijos.SelectMany(g => g.Hijos).Single(h => h.Codigo == codigo);
+
+    [Fact]
+    public void Contabilidad_SeAgrupaEnSieteGruposYConservaLosCodigosDeLasHojas()
+    {
+        var raiz = MenuSeePos.Items.Single(i => i.Codigo == "CONTABILIDAD");
+        Assert.Equal(7, raiz.Hijos.Count);
+        Assert.All(raiz.Hijos, g => Assert.True(g.EsGrupo));
+        Assert.Equal(30, raiz.Hijos.SelectMany(g => g.Hijos).Count());
+        Assert.Equal("CONTABILIDAD.DIARIO", HojaContabilidad(raiz, "CONTABILIDAD.DIARIO").Codigo);
+    }
+
     [Fact]
     public void Contabilidad_ApagadaDejaSoloLaConfiguracion()
     {
@@ -176,8 +190,8 @@ public class FiltroMenuTests
         var apagada = new ContabilidadFalsa(habilitada: false);
 
         Assert.True(FiltroMenu.EsVisible(raiz, sesion, apagada));
-        Assert.True(FiltroMenu.EsVisible(raiz.Hijos.Single(h => h.Codigo == "CONTABILIDAD.CONFIGURACION_EMISOR"), sesion, apagada));
-        Assert.False(FiltroMenu.EsVisible(raiz.Hijos.Single(h => h.Codigo == "CONTABILIDAD.CATALOGO_CUENTAS"), sesion, apagada));
+        Assert.True(FiltroMenu.EsVisible(HojaContabilidad(raiz, "CONTABILIDAD.CONFIGURACION_EMISOR"), sesion, apagada));
+        Assert.False(FiltroMenu.EsVisible(HojaContabilidad(raiz, "CONTABILIDAD.CATALOGO_CUENTAS"), sesion, apagada));
         Assert.False(FiltroMenu.EsVisible(raiz, sesion));
     }
 
@@ -189,7 +203,7 @@ public class FiltroMenuTests
         var apagada = new ContabilidadFalsa(habilitada: false);
 
         Assert.True(FiltroMenu.EsVisible(raiz, sesion, apagada));
-        Assert.False(FiltroMenu.EsVisible(raiz.Hijos.Single(h => h.Codigo == "CONTABILIDAD.CATALOGO_CUENTAS"), sesion, apagada));
+        Assert.False(FiltroMenu.EsVisible(HojaContabilidad(raiz, "CONTABILIDAD.CATALOGO_CUENTAS"), sesion, apagada));
     }
 
     [Fact]
