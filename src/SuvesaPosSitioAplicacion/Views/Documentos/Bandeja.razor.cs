@@ -15,6 +15,7 @@ public partial class Bandeja
     private DateTime _desde = DateTime.Today.AddDays(-7);
     private DateTime _hasta = DateTime.Today;
     private string _texto = string.Empty;
+    private string _consecutivo = string.Empty;
     private string _estadoHacienda = string.Empty;
     private bool _incluirAnulados;
     private int _pagina = 1;
@@ -93,6 +94,7 @@ public partial class Bandeja
             Desde = _desde,
             Hasta = _hasta,
             Texto = Nulo(_texto),
+            Consecutivo = Nulo(_consecutivo),
             EstadoHacienda = EsFiscal ? Nulo(_estadoHacienda) : null,
             IncluirAnulados = _incluirAnulados,
             Pagina = _pagina,

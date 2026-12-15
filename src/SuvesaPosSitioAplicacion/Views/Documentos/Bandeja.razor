@@ -37,9 +37,13 @@
                     <label class="form-label small">Hasta</label>
                     <input type="date" class="form-control" value="@_hasta.ToString("yyyy-MM-dd")" @onchange="e => _hasta = Fecha(e, _hasta)" />
                 </div>
-                <div class="col-12 col-md-4">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small" for="bandeja-consecutivo">Consecutivo</label>
+                    <input id="bandeja-consecutivo" type="search" class="form-control" placeholder="Ej. 1468" title="Busca ese consecutivo sin importar las fechas" @bind="_consecutivo" @bind:event="oninput" @onkeydown="BuscarConEnter" />
+                </div>
+                <div class="col-12 col-md-3">
                     <label class="form-label small">Texto</label>
-                    <input type="search" class="form-control" placeholder="Consecutivo, clave, nº electrónico o cliente" @bind="_texto" @bind:event="oninput" @onkeydown="BuscarConEnter" />
+                    <input type="search" class="form-control" placeholder="Clave, nº electrónico o cliente" @bind="_texto" @bind:event="oninput" @onkeydown="BuscarConEnter" />
                 </div>
                 @if (EsFiscal)
                 {
