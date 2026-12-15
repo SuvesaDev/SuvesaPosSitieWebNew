@@ -159,3 +159,39 @@ Siguiente paso: diagnosticar ErrorTecnico (respuesta de Hacienda/certificado del
 - **C-17 (reclasificado a Media):** la salida sí existe: Bandeja → Integridad → Regularizar (requiere permiso de edición en Reproceso). El defecto era que el mensaje del pre-cierre mandaba a Reproceso. Corregido el mensaje (API, `CloseService.cs`) y agregado un botón a la Bandeja en `Cierre.razor`.
 - **C-2 (parcial, sin verificar en staging):** en Catálogo de cuentas se recarga antes del aviso "Catálogo cargado" (el aviso espera el clic); en Configuración emisor se recarga y repinta antes del aviso "Listo".
 - **C-1:** sin cambio. Ocultar el resto de Contabilidad con la sucursal apagada es por diseño; queda pendiente decidir si las pantallas deben bloquearse por URL.
+
+## Verificación en staging tras el despliegue (2026-12-15)
+- **Menú:** 7 grupos y 30 opciones correctos (Arranque, Catálogos y parámetros, Operación diaria, Libros y auxiliares, Cierre del período, Estados financieros, Control interno).
+- **C-17:** el pre-cierre muestra el mensaje nuevo y el botón a Bandeja → Integridad. Se ejecutó **Regularizar 77**: se crearon los eventos retroactivos (ventas, compras y notas de crédito del 1 al 15/12) y el worker generó pólizas de 5 líneas.
+- **C-2:** sin verificar (exige apagar/encender la sucursal).
+
+### Hallazgo nuevo derivado de regularizar
+| ID | Severidad | Hallazgo |
+|---|---|---|
+| C-27 | **Alta (bloquea el cierre)** | Tras regularizar, **19 eventos VentaEmitida** (ventas #395–#470, 12 al 14/12) quedan en *Error de configuración: "La partida no cuadra: Débito 58,796.7071 vs Crédito 59,075.7…"*. El crédito excede al débito entre ~0,01 y ~1.953 por documento (p. ej. #470: 278,99 ≈ IVA 13 % de 2.146,30). Los importes del asiento llevan **4 decimales sin redondear**. Hipótesis: IVA de líneas bonificadas o de descuento que el emisor absorbe se acredita sin su débito contrapartida, o falta redondeo a 2 decimales en el payload (`PayloadsVentaContable`). Pre-cierre: 36 eventos bloqueantes, 17 sin procesar, 47 documentos sin evento (cobros/depósitos/etc. que se resuelven en su pantalla). |
+| C-28 | Info | Con las pólizas retroactivas el mayor de inventario queda en −48.824,80 (costo de ventas sin saldo inicial de inventario): confirma que faltan saldos iniciales. |
+
+### Diagnóstico de C-27 (investigación en código, sin cambios aplicados)
+**Causa raíz:** el IVA de las líneas bonificadas. `CalculoDocumento.LineaBonificada` (Web) deja la línea con SubTotal 0 y Total 0, pero con `MontoImpuesto` > 0 (el IVA del artículo regalado, que asume el emisor por regla de Hacienda). `Facturacion.razor` suma ese impuesto en `ImpVenta` del encabezado, mientras `Total` no lo incluye. La plantilla VentaEmitida (`CatalogoInicialTicoFoodster.cs`) es:
+- Débito: Total + Descuento + Costo
+- Crédito: SubTotalGravado + SubTotalExento + ImpVenta + Inventario
+
+Cuadra solo si `Total + Descuento = SubTotal + ImpVenta`. Con bonificación, `ImpVenta` excede al IVA cobrado en el IVA del regalo ⇒ **crédito > débito exactamente por ese IVA** (p. ej. #470: 278,99 ≈ 13 % de 2.146,30). No hay ninguna variable ni línea de "IVA asumido" en el motor contable (el término no existe en `Class/Contabilidad`).
+
+**Contablemente:** el IVA del regalo sí es un pasivo con Hacienda (IVA devengado correcto) y su contrapartida es un **gasto del emisor**, hoy sin cuenta ni línea.
+
+**Causa secundaria (#459, −0,0104):** el payload usa `float` del DTO (`venta.Total`, etc.) y el asiento queda con 4 decimales; sin redondeo a 2 decimales, el residuo de punto flotante rompe el cuadre por centésimas.
+
+**Propuesta (requiere decisión de contabilidad sobre la cuenta):**
+1. En `PayloadsVentaContable.VentaEmitida` (y el equivalente de `VentasManager.cs:96` y de la nota de crédito) calcular `ImpuestoAsumido = max(0, SubTotal − Descuento + ImpVenta − Total)` y redondear todos los importes a 2 decimales.
+2. Agregar a las plantillas VentaEmitida y NotaCreditoEmitida una línea Débito "Gasto por IVA de bonificaciones" (cuenta a definir, p. ej. en 6.1.x) con `ImpuestoAsumido`.
+3. Reencolar los 19 eventos (Reintentar) y confirmar que cuadran; añadir prueba de humo con venta bonificada y con descuento.
+4. Revisar si los eventos ya contabilizados antes de este cambio tienen el mismo defecto silencioso (no: el motor rechaza partidas descuadradas).
+
+### C-27 — corrección aplicada en código (sin desplegar)
+- Cuenta nueva **6.2.3.5 «IVA asumido en bonificaciones»** en el catálogo inicial.
+- Líneas nuevas (orden 10) en **VentaEmitida** (débito) y **NotaCreditoEmitida** (crédito) con la variable `ImpuestoAsumido`.
+- `GeneralLedgerService.AplanarPayload` deduce `ImpuestoAsumido = max(0, SubTotal − Descuento + ImpVenta − Total)` (si > 0,01) y redondea los importes del documento a 2 decimales (causa secundaria #459). Es central: los eventos ya registrados no necesitan regenerarse.
+- Pruebas nuevas `IvaAsumidoBonificacionTests`; suite completa 2466 verdes.
+- **Para activarlo en staging:** desplegar el API → Catálogo cuentas → «Sincronizar» (crea 6.2.3.5 y un borrador nuevo de VentaEmitida y NotaCreditoEmitida) → Plantillas: simular y activar ambas → Bandeja: reintentar los 19 eventos.
+- Pendiente de contabilidad: confirmar si 6.2.3.5 es deducible (hoy la cuenta nace deducible).
