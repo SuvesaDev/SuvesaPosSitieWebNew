@@ -736,3 +736,23 @@ Módulo de menú `Cobranza` (`COBRANZA.SEGUIMIENTO` / `.DASHBOARD` / `.GERENCIAL
 `DTOs/Cobranza/` (el API serializa enums como número). Las reglas viven en el API. Compilado y con pruebas
 unitarias (`CobranzaProxyTests`); **sin recorrer en navegador con datos reales**. Detalle y pendientes:
 `docs/COBRANZA_WEB.md`.
+
+## Costo por lote, gastos de compra y margen de producción (Web)
+
+Contraparte de `docs/COSTO_LOTE_GASTOS_Y_MARGEN.md` del repo del API (decisiones D1–D6, reglas y orden de despliegue: **API primero,
+con su migración; el sitio después**). Qué hay en el sitio:
+
+- **Ficha** (`Inventario/Consulta.razor`): casilla "Es gasto" (oculta Lotes, Existencias, Fórmula y precios); pestaña Lotes con costo
+  unitario y origen por lote, "Cambiar costo" (solo si el API dice `PuedeEditarCosto`, con motivo) e historial.
+- **Compra** (`Compras/Compra.razor`): insignia "Gasto" y vista previa del reparto en partes iguales (`Services/RepartoGastosCompra`,
+  mismo cálculo del API; es un estimado, el costo exacto lo calcula el API al guardar).
+- **Producción** (`Calculadora.razor`, `Bitacora.razor`): costo por insumo, total y por unidad producida.
+- **Facturación**: un artículo gasto no se factura (`EsArticuloVendible`).
+- **Reporte** "Margen de artículos producidos" (`Reportes/MargenProducidos.razor`, `MODULO_REPORTES.MARGEN_DE_ARTICULOS_PRODUCIDOS`):
+  resumen por artículo + historial de costo, precio y margen por tarifa, con CSV.
+- Los contratos de `CostoLote/*` y `MargenProduccion/*` son **espejos a mano** (`ApiConexion/CostoLoteApiCliente.cs`,
+  `MargenProduccionApiCliente.cs`, `DTOs/Lotes/CostoLoteDTOs.cs`, `DTOs/Produccion/MargenProduccionDTOs.cs`,
+  `InventarioDTO.EsGasto`); se sustituyen al correr `./tools/actualizar-contratos.sh` contra el API ya desplegado.
+- **No correr `tools/anotar_codigos_menu.py` sin revisar el diff**: reescribe los códigos fijados a mano del módulo COMERCIAL.
+- Sin recorrer en navegador con datos reales; 368 pruebas unitarias verdes.
+
