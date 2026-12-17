@@ -10,6 +10,7 @@
 @using SuvesaPosSitioAplicacion.Views.Shared.Componentes
 @inject IProduccionApiCliente Api
 @inject ILotesApiCliente LotesApi
+@inject ICostoLoteApiCliente CostoLotes
 @inject IServicioDialogos Dialogos
 
 <AppPantalla Pantalla="Calculadora de Producción" Codigo="PRODUCCION.CALCULADORA" Icono="bi-calculator"
@@ -78,13 +79,13 @@
           </div>
           <div class="row g-2 mt-1">
             <div class="col-md-6"><select class="form-select" @bind="_loteElegido[c.IdInsumo]" @bind:after="() => LoteElegidoCambio(c)"><option value="0">Seleccione lote...</option>
-              @foreach (var l in disponibles){ var ex = l.PorBodega.FirstOrDefault(x => x.IdBodega == _bodega)?.Existencia ?? 0; <option value="@l.Id">Lote @l.Numero · existencia @ex.ToString("N3")</option> }</select></div>
+              @foreach (var l in disponibles){ var ex = l.PorBodega.FirstOrDefault(x => x.IdBodega == _bodega)?.Existencia ?? 0; <option value="@l.Id">@EtiquetaLoteProduccion.Texto(l.Numero, ex, CostoDe(l.Id))</option> }</select></div>
             <div class="col-md-3"><input class="form-control" type="number" min="0.001" step="0.001" @bind="_cantidadLote[c.IdInsumo]" /></div>
             <div class="col-md-3 d-grid"><button class="btn btn-outline-primary" @onclick="() => AgregarLote(c)" disabled="@(_loteElegido.GetValueOrDefault(c.IdInsumo) <= 0 || _cantidadLote.GetValueOrDefault(c.IdInsumo) <= 0 || LoteYaSeleccionado(c))">Agregar lote</button></div>
           </div>
           @if (_seleccion.TryGetValue(c.IdInsumo, out var sel) && sel.Any())
           {
-            <table class="table table-sm mt-2 mb-0"><tbody>@foreach (var l in sel){<tr><td>Lote @l.Numero</td><td class="text-end">@l.Cantidad.ToString("N3")</td>
+            <table class="table table-sm mt-2 mb-0"><tbody>@foreach (var l in sel){<tr><td>Lote @l.Numero</td><td class="text-end">@l.Cantidad.ToString("N3")</td><td class="text-end text-muted">costo @EtiquetaLoteProduccion.Costo(CostoDe(l.IdStockLote))</td>
               <td class="text-end"><button class="btn btn-sm btn-link text-danger" @onclick="() => QuitarLote(c.IdInsumo, l.IdStockLote)">Quitar</button></td></tr>}</tbody></table>
           }
           <small class="@(InsumoCuadra(c) ? "text-success" : "text-danger")">
@@ -156,6 +157,7 @@
  private ProductoTerminado? _pt;
  private List<FormulaComponente> _formula = new();
  private readonly Dictionary<long, List<LoteExistencia>> _lotes = new();
+ private readonly Dictionary<long, double?> _costoLote = new();
  private readonly Dictionary<long, List<LoteSeleccionado>> _seleccion = new();
  private readonly Dictionary<long, long> _loteElegido = new();
  private readonly Dictionary<long, double> _cantidadLote = new();
@@ -206,6 +208,7 @@
      _vencimientoProducido = null;
      _seleccion.Clear();
      _lotes.Clear();
+     _costoLote.Clear();
      _loteElegido.Clear();
      _cantidadLote.Clear();
 
@@ -227,7 +230,15 @@
          _lotes[idInsumo] = (r.Responses?.Lotes ?? new())
              .Where(l => (l.EsUnico || !l.Vencido) && (l.PorBodega.FirstOrDefault(x => x.IdBodega == _bodega)?.Existencia ?? 0) > 0)
              .ToList();
+
+     // Costo unitario de cada lote (con los gastos de compra ya prorrateados). Si no se puede leer, el selector sigue
+     // funcionando y el cálculo del API valida igual que un lote sin costo bloquea la producción.
+     var costos = await CostoLotes.ConsultarAsync(idInsumo);
+     if (Ok(costos))
+         foreach (var c in costos.Responses!.Lotes) _costoLote[c.IdStockLote] = c.CostoUnitario;
  }
+
+ private double? CostoDe(long idStockLote) => _costoLote.TryGetValue(idStockLote, out var c) ? c : null;
 
  private async Task CambiarBodega()
  {
