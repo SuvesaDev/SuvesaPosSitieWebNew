@@ -155,7 +155,7 @@ public class FiltroMenuTests
         // Autorizaciones de crédito) + 3 (IVA Repercutido, Soportado y Prorrata).
         // + 1 (Ventas → Nota de crédito externa) + 17 (módulo Gestión Comercial: parámetros, calendario, catálogos, clasificaciones, coberturas,
         // metas, centro de alertas y supervisión, panel de metas, atribución del SAC, faltantes y venta cruzada), que llegaron de develop.
-        Assert.Equal(188, Contar(MenuSeePos.Items));   // +7 subgrupos de Contabilidad (solo presentación; las hojas conservan su código)
+        Assert.Equal(189, Contar(MenuSeePos.Items));   // +7 subgrupos de Contabilidad (solo presentación; las hojas conservan su código) + Margen de artículos producidos (develop)
         //   // 163 + los 18 de develop + Recibos de cobro; develop suma "Consulta de Arqueos" y quita "Bodega → Ubicaciones" (ya está en Catálogos)
     }
 

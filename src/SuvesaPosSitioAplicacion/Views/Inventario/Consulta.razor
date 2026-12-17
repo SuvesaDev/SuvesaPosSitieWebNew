@@ -11,6 +11,7 @@
 @inject IInventarioConsulta Api
 @inject ILotesApiCliente Lotes2
 @inject IProduccionApiCliente ProduccionApi
+@inject ICostoLoteApiCliente CostoLotes
 @inject IManejadorRespuestas Respuestas
 @inject IServicioDialogos Dialogos
 @inject IContextoSesion Sesion
@@ -415,7 +416,7 @@
                     {
                         <button type="button" class="btn btn-sm @ClasePestanaFormula" @onclick="MostrarFormula">Fórmula</button>
                     }
-                    @if (!_esNuevo)
+                    @if (!_esNuevo && !_edicion.EsGasto)
                     {
                         <button type="button" class="btn btn-sm @ClasePestanaExistencias" @onclick="MostrarExistencias">Existencias</button>
                         <button type="button" class="btn btn-sm @ClasePestanaMovimientos" @onclick="MostrarMovimientos">Movimientos</button>
@@ -491,7 +492,7 @@
                     {
                         <div class="col-12 col-md-4">
                             <label class="form-label" for="articulo-tipo">Tipo de artículo</label>
-                            <select id="articulo-tipo" class="form-select" @bind="_tipoArticulo" @bind:after="AlCambiarTipoArticulo">
+                            <select id="articulo-tipo" class="form-select" @bind="_tipoArticulo" @bind:after="AlCambiarTipoArticulo" disabled="@_edicion.EsGasto">
                                 <option value="1">Normal</option>
                                 <option value="2">Materia prima</option>
                                 <option value="3">Producto terminado</option>
@@ -522,12 +523,20 @@
                     </div>
                     <div class="col-12 d-flex flex-wrap gap-3">
                         <div class="form-check">
-                            <input id="articulo-servicio" class="form-check-input" type="checkbox" @bind="_edicion.Servicio" />
+                            <input id="articulo-servicio" class="form-check-input" type="checkbox" @bind="_edicion.Servicio" disabled="@_edicion.EsGasto" />
                             <label class="form-check-label" for="articulo-servicio">Servicio</label>
                         </div>
                         <div class="form-check">
+                            <input id="articulo-es-gasto" class="form-check-input" type="checkbox" @bind="_edicion.EsGasto" @bind:after="AlCambiarGasto" disabled="@_edicion.Servicio" />
+                            <label class="form-check-label" for="articulo-es-gasto">Es gasto (flete, seguro…)</label>
+                            @if (_edicion.EsGasto)
+                            {
+                                <div class="form-text">No se vende ni maneja existencias, lotes ni precios. Al comprarlo, su monto se reparte en partes iguales al costo de los lotes de la misma factura.</div>
+                            }
+                        </div>
+                        <div class="form-check">
                             <input id="articulo-lote" class="form-check-input" type="checkbox" @bind="_edicion.Lote" @bind:after="AlCambiarLotes"
-                                   disabled="@(_tipoArticulo == 3 || _edicion.LoteUnicoFijado)" />
+                                   disabled="@(_tipoArticulo == 3 || _edicion.LoteUnicoFijado || _edicion.EsGasto)" />
                             <label class="form-check-label" for="articulo-lote">Maneja lotes @(_tipoArticulo == 3 ? "(obligatorio)" : "")</label>
                             @if (_tipoArticulo == 2 && !_edicion.Lote)
                             {
@@ -572,6 +581,22 @@
                     </div>
 
                 </div>
+                }
+                else if (_pestanaInventario == "precios" && _edicion.EsGasto)
+                {
+                    <div class="row g-3">
+                        <div class="col-12"><div class="alert alert-light border mb-0">Un artículo gasto no tiene costo ni precios de venta aquí: su monto sale de la línea de la factura de compra.</div></div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label">Impuesto *</label>
+                            <select class="form-select" @bind="_edicion.Id_Impuesto" @bind:after="AlCambiarImpuesto">
+                                <option value="0">Seleccione...</option>
+                                @foreach (var i in _impuestos)
+                                {
+                                    <option value="@i.IdImpuesto">@i.Impuesto1 (@i.Porcentaje%)</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
                 }
                 else if (_pestanaInventario == "precios")
                 {
@@ -766,7 +791,76 @@
                             }
                             else
                             {
-                                <div class="col-12 table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Lote</th><th>Vencimiento</th><th class="text-end">Existencia</th><th></th></tr></thead><tbody>@foreach (var lote in _lotesEdicion) { <tr><td>@lote.Lote</td><td>@(lote.Vencimiento?.ToString("dd/MM/yyyy") ?? "—")</td><td class="text-end">@lote.Cantidad.ToString("N2")</td><td class="text-end"><button type="button" class="btn btn-sm btn-link text-danger" @onclick="() => EliminarLote(lote)"><i class="bi bi-trash" aria-hidden="true"></i> Quitar</button></td></tr> }</tbody></table></div>
+                                <div class="col-12 table-responsive">
+                                    <table class="table table-sm align-middle mb-0">
+                                        <thead><tr><th>Lote</th><th>Vencimiento</th><th class="text-end">Existencia</th><th class="text-end">Costo unitario</th><th></th></tr></thead>
+                                        <tbody>
+                                            @foreach (var lote in _lotesEdicion)
+                                            {
+                                                var costo = CostoDeLote(lote.Id);
+                                                <tr>
+                                                    <td>@lote.Lote</td>
+                                                    <td>@(lote.Vencimiento?.ToString("dd/MM/yyyy") ?? "—")</td>
+                                                    <td class="text-end">@lote.Cantidad.ToString("N2")</td>
+                                                    <td class="text-end">
+                                                        @if (costo?.CostoUnitario is { } c)
+                                                        {
+                                                            <span class="seepos-importe">@c.ToString("N4")</span>
+                                                            <span class="badge text-bg-light border ms-1" title="@(costo.CostoActualizado?.ToString("dd/MM/yyyy HH:mm"))">@OrigenCosto(costo.CostoOrigen)</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge text-bg-warning" title="Este lote no tiene costo: la producción no puede usarlo hasta que un administrador lo registre.">Sin costo</span>
+                                                        }
+                                                    </td>
+                                                    <td class="text-end text-nowrap">
+                                                        @if (_puedeEditarCostoLote)
+                                                        {
+                                                            <button type="button" class="btn btn-sm btn-link" @onclick="() => EditarCostoLote(lote)">Cambiar costo</button>
+                                                        }
+                                                        <button type="button" class="btn btn-sm btn-link" @onclick="() => AlternarBitacoraCosto(lote)">Historial</button>
+                                                        <button type="button" class="btn btn-sm btn-link text-danger" @onclick="() => EliminarLote(lote)"><i class="bi bi-trash" aria-hidden="true"></i> Quitar</button>
+                                                    </td>
+                                                </tr>
+                                                @if (_costoEditandoLote == lote.Id)
+                                                {
+                                                    <tr class="table-light">
+                                                        <td colspan="5">
+                                                            <div class="row g-2 align-items-end">
+                                                                <div class="col-12 col-md-3"><label class="form-label mb-0 small">Nuevo costo unitario</label><input id="costo-lote-nuevo" type="number" min="0" step="0.0001" class="form-control form-control-sm" @bind="_costoEditado" @bind:event="oninput" /></div>
+                                                                <div class="col-12 col-md-6"><label class="form-label mb-0 small">Motivo (queda en el historial)</label><input id="costo-lote-motivo" class="form-control form-control-sm" maxlength="500" @bind="_motivoCosto" @bind:event="oninput" /></div>
+                                                                <div class="col-12 col-md-3 d-flex gap-2"><button type="button" class="btn btn-sm btn-primary" @onclick="GuardarCostoLote">Guardar costo</button><button type="button" class="btn btn-sm btn-outline-secondary" @onclick="CancelarCostoLote">Cancelar</button></div>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                                @if (_bitacoraLote == lote.Id)
+                                                {
+                                                    <tr class="table-light">
+                                                        <td colspan="5">
+                                                            @if (_bitacoraCosto.Count == 0)
+                                                            {
+                                                                <span class="small text-secondary">Este lote no tiene cambios de costo registrados.</span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <table class="table table-sm small mb-0">
+                                                                    <thead><tr><th>Fecha</th><th>Origen</th><th>Usuario</th><th class="text-end">Anterior</th><th class="text-end">Nuevo</th><th>Motivo</th></tr></thead>
+                                                                    <tbody>
+                                                                        @foreach (var b in _bitacoraCosto)
+                                                                        {
+                                                                            <tr><td>@b.Fecha.ToString("dd/MM/yyyy HH:mm")</td><td>@OrigenCosto(b.Origen)</td><td>@b.Usuario</td><td class="text-end">@(b.CostoAnterior?.ToString("N4") ?? "—")</td><td class="text-end">@b.CostoNuevo.ToString("N4")</td><td>@b.Motivo</td></tr>
+                                                                        }
+                                                                    </tbody>
+                                                                </table>
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
                             }
                         </div>
                     }
@@ -1260,6 +1354,14 @@
     private bool _buscandoInsumoFormula, _insumoFormulaBuscado;
     private string _insumoFormulaEtiqueta = string.Empty;
     private List<StockLoteDTO> _lotesEdicion = new();
+    // Costo por lote (CostoLoteController): visible para todos, editable sólo por Super Administración (lo decide el API).
+    private Dictionary<long, StockLoteCosto> _costosLote = new();
+    private bool _puedeEditarCostoLote;
+    private long _costoEditandoLote;
+    private double _costoEditado;
+    private string _motivoCosto = string.Empty;
+    private long _bitacoraLote;
+    private List<StockLoteCostoBitacora> _bitacoraCosto = new();
     private string _nuevoLote = string.Empty;
     private DateTime _vencimientoLote = DateTime.Today;
     private DateTime _hoyEquipo = DateTime.Today;
@@ -2320,6 +2422,10 @@
         _insumoFormulaBuscado = false;
         _insumoFormulaEtiqueta = string.Empty;
         _lotesEdicion = new();
+        _costosLote = new();
+        _puedeEditarCostoLote = false;
+        _costoEditandoLote = 0;
+        _bitacoraLote = 0;
         _nuevoLote = string.Empty;
         _vencimientoLote = _hoyEquipo;
         _cantidadNuevoLote = 0;
@@ -2586,6 +2692,89 @@
     {
         if (_edicion is null || _esNuevo) return;
         _lotesEdicion = await ConsultarLotes(_edicion.Codigo);
+        await CargarCostosLote();
+    }
+
+    private StockLoteCosto? CostoDeLote(long idLote) => _costosLote.GetValueOrDefault(idLote);
+
+    private static string OrigenCosto(string? origen) => origen switch
+    {
+        "Compra" => "Compra",
+        "Produccion" => "Producción",
+        "Manual" => "Manual",
+        _ => origen ?? "—"
+    };
+
+    private async Task CargarCostosLote()
+    {
+        if (_edicion is null || _esNuevo) return;
+        var r = await CostoLotes.ConsultarAsync(_edicion.Codigo);
+        if (r.Status == DTOs.Generated.ResponseStatus._0 && r.Responses is not null)
+        {
+            _costosLote = r.Responses.Lotes.ToDictionary(l => l.IdStockLote);
+            _puedeEditarCostoLote = r.Responses.PuedeEditarCosto;
+        }
+        else
+        {
+            // Sin el API nuevo la lista de lotes sigue funcionando; sólo no hay costos que mostrar.
+            _costosLote = new();
+            _puedeEditarCostoLote = false;
+        }
+    }
+
+    private void EditarCostoLote(StockLoteDTO lote)
+    {
+        _costoEditandoLote = lote.Id;
+        _costoEditado = CostoDeLote(lote.Id)?.CostoUnitario ?? 0;
+        _motivoCosto = string.Empty;
+    }
+
+    private void CancelarCostoLote() => _costoEditandoLote = 0;
+
+    private async Task GuardarCostoLote()
+    {
+        if (_costoEditandoLote <= 0) return;
+        if (_costoEditado <= 0)
+        {
+            await Dialogos.ErrorAsync("El costo del lote debe ser mayor a cero.");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_motivoCosto))
+        {
+            await Dialogos.ErrorAsync("Indique el motivo del cambio de costo.");
+            return;
+        }
+        var r = await CostoLotes.CambiarAsync(new CambiarCostoLote { IdStockLote = _costoEditandoLote, CostoUnitario = _costoEditado, Motivo = _motivoCosto.Trim() });
+        if (r.Status != DTOs.Generated.ResponseStatus._0)
+        {
+            await Dialogos.ErrorAsync(r.CurrentException ?? "No se pudo cambiar el costo del lote.");
+            return;
+        }
+        _costoEditandoLote = 0;
+        _bitacoraLote = 0;
+        await CargarCostosLote();
+        Dialogos.Exito("Costo del lote actualizado.");
+    }
+
+    private async Task AlternarBitacoraCosto(StockLoteDTO lote)
+    {
+        if (_bitacoraLote == lote.Id) { _bitacoraLote = 0; return; }
+        var r = await CostoLotes.BitacoraAsync(lote.Id);
+        _bitacoraCosto = r.Status == DTOs.Generated.ResponseStatus._0 && r.Responses is not null ? r.Responses : new();
+        _bitacoraLote = lote.Id;
+    }
+
+    /// <summary>Un artículo gasto no maneja lotes, existencias, precios ni es servicio ni materia prima: se limpia lo que tenía marcado.</summary>
+    private void AlCambiarGasto()
+    {
+        if (_edicion is null || !_edicion.EsGasto) return;
+        _edicion.Servicio = false;
+        _edicion.Lote = false;
+        _edicion.LoteUnico = false;
+        _tipoArticulo = 1;
+        _edicion.TipoArticulo = 1;
+        _edicion.EsPadre = false;
+        if (_pestanaInventario is "lotes" or "existencias" or "movimientos" or "formula") _pestanaInventario = "generales";
     }
 
     private async Task AgregarLote()

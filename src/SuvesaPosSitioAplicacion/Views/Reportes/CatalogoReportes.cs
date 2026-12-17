@@ -182,6 +182,9 @@ public static class CatalogoReportes
             R("mermas", "Mermas", "MODULO_REPORTES.MERMAS",
                 "Diferencias negativas detectadas en tomas físicas.", "bi-clipboard2-x",
                 Periodo | Articulo | Bodega | Lote | Texto, Periodo | Bodega | Articulo),
+            R("margen-producidos", "Margen de artículos producidos", "MODULO_REPORTES.MARGEN_DE_ARTICULOS_PRODUCIDOS",
+                "Costo de cada producción, y precio y margen de cada tarifa en ese momento.", "bi-graph-up",
+                Periodo | Articulo, Periodo | Articulo, false),
         ]),
         new("lotes-trazabilidad", "Lotes y trazabilidad", "bi-upc-scan",
         [

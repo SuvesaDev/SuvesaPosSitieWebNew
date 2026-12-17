@@ -1046,6 +1046,14 @@ public static partial class MenuSeePos
                 },
                 new ItemMenu
                 {
+                    // Costo, precio y margen de cada producción de un artículo terminado (historial) y resumen por artículo.
+                    // Fuente: MargenProduccionController. Margen = 1 − costo/precio, solo en tarifas con precio.
+                    Titulo = "Margen de artículos producidos",
+                    Codigo = "MODULO_REPORTES.MARGEN_DE_ARTICULOS_PRODUCIDOS",
+                    Ruta = "/moduloReportes/margen-producidos",
+                },
+                new ItemMenu
+                {
                     Titulo = "Auditoría",
                     Codigo = "MODULO_REPORTES.AUDITORIA",
                     Ruta = "/moduloReportes/auditoria",
