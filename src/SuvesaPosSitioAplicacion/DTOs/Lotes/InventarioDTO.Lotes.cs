@@ -29,4 +29,11 @@ public partial class InventarioDTO
     /// <summary>Copia de Monedas.ValorVenta congelada en el artículo. No fluctúa en la venta.</summary>
     [JsonPropertyName("tipoCambioVenta")]
     public double TipoCambioVenta { get; set; } = 1;
+
+    /// <summary>
+    /// Artículo gasto (flete, seguro…): se compra pero no se vende, y no maneja existencias, lotes ni precios. Su monto se reparte en
+    /// partes iguales al costo de los lotes de las líneas de mercadería de la misma factura.
+    /// </summary>
+    [JsonPropertyName("esGasto")]
+    public bool EsGasto { get; set; }
 }

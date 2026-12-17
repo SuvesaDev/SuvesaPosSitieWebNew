@@ -2220,6 +2220,11 @@
     private static readonly int[] TiposVendibles = { 1, 3 };
     private async Task<bool> EsArticuloVendible(InventarioDTO articulo)
     {
+        if (articulo.EsGasto)
+        {
+            await Dialogos.ErrorAsync($"«{articulo.Descripcion}» es un gasto (flete, seguro…) y no se puede facturar. Los gastos solo se registran en las compras.");
+            return false;
+        }
         if (TiposVendibles.Contains(articulo.TipoArticulo)) return true;
         await Dialogos.ErrorAsync($"«{articulo.Descripcion}» es materia prima y no se puede facturar. Solo se venden artículos Normal y Producto terminado.");
         return false;

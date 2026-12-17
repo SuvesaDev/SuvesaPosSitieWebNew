@@ -27,7 +27,7 @@
       <div class="col-md-3 d-grid"><button class="btn btn-primary" @onclick="CargarBitacora"><i class="bi bi-search me-1"></i>Filtrar</button></div>
     </div>
     <div class="seepos-produccion-tabla table-responsive"><table class="table table-sm align-middle mb-0">
-      <thead><tr><th>Fecha</th><th>Usuario</th><th>Producto terminado</th><th>Lote</th><th class="text-end">Cantidad</th><th class="text-end">Costo insumos</th><th class="text-end">Costo artículo</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Fecha</th><th>Usuario</th><th>Producto terminado</th><th>Lote</th><th class="text-end">Cantidad</th><th class="text-end">Costo insumos</th><th class="text-end">Costo por unidad</th><th>Estado</th><th></th></tr></thead>
       <tbody>
         @foreach (var p in _bitacora)
         {
@@ -60,7 +60,7 @@
     <div class="row g-3 mb-3">
       <div class="col-12 col-md-6"><span class="text-secondary small d-block">Producto terminado</span><strong><code>@_detalle.CodArticuloTerminado</code> @_detalle.DescripcionTerminado</strong></div>
       <div class="col-6 col-md-3"><span class="text-secondary small d-block">Cantidad producida</span><strong>@_detalle.CantidadProducida</strong></div>
-      <div class="col-6 col-md-3"><span class="text-secondary small d-block">Costo por artículo</span><strong>@_detalle.CostoUnitarioTerminado.ToString("N2")</strong></div>
+      <div class="col-6 col-md-3"><span class="text-secondary small d-block">Costo por unidad producida</span><strong>@_detalle.CostoUnitarioTerminado.ToString("N2")</strong></div>
       <div class="col-6 col-md-3"><span class="text-secondary small d-block">Lote producido</span>@_detalle.NumeroLoteProducido</div>
       <div class="col-6 col-md-3"><span class="text-secondary small d-block">Vence</span>@_detalle.VencimientoLoteProducido.ToString("dd/MM/yyyy")</div>
       <div class="col-6 col-md-3"><span class="text-secondary small d-block">Bodega</span>@_detalle.Bodega</div>

@@ -105,9 +105,11 @@
       @if (_calculo is not null)
       {
         <div class="mt-3"><strong>Máximo a producir: @_calculo.MaximoAProducir</strong>
-          <table class="table table-sm mt-2"><thead><tr><th>Insumo</th><th class="text-end">Requerido</th><th class="text-end">Seleccionado</th><th class="text-end">Disponible</th></tr></thead>
+          <table class="table table-sm mt-2"><thead><tr><th>Insumo</th><th class="text-end">Requerido</th><th class="text-end">Seleccionado</th><th class="text-end">Disponible</th><th class="text-end">Costo (lotes elegidos)</th></tr></thead>
             <tbody>@foreach (var d in _calculo.Insumos){<tr><td>@d.Descripcion</td><td class="text-end">@d.RequeridoTotal.ToString("N3")</td>
-              <td class="text-end">@d.TotalSeleccionado.ToString("N3")</td><td class="text-end">@d.ExistenciaTotalDisponible.ToString("N3")</td></tr>}</tbody></table>
+              <td class="text-end">@d.TotalSeleccionado.ToString("N3")</td><td class="text-end">@d.ExistenciaTotalDisponible.ToString("N3")</td><td class="text-end">@d.CostoTotal.ToString("N2")</td></tr>}</tbody>
+            <tfoot><tr class="fw-semibold"><td colspan="4" class="text-end">Costo total de los insumos</td><td class="text-end">@_calculo.CostoTotalInsumos.ToString("N2")</td></tr><tr class="fw-semibold"><td colspan="4" class="text-end">Costo por unidad producida</td><td class="text-end">@_calculo.CostoUnitarioProducido.ToString("N2")</td></tr></tfoot></table>
+        <p class="form-text">El costo sale del costo de cada lote consumido (compras con sus gastos, producciones anteriores o el que capturó un administrador). Al convertir, el costo por unidad queda como costo base del producto terminado y se recalcula el margen de sus tarifas con precio.</p>
         </div>
         <hr />
         <div class="row g-2 align-items-end">
@@ -126,11 +128,11 @@
         <div class="col-md-4"><strong>Lote:</strong> @_reporte.NumeroLoteProducido</div>
         <div class="col-md-4"><strong>Cantidad:</strong> @_reporte.CantidadProducida</div>
         <div class="col-md-4"><strong>Costo total:</strong> @_reporte.CostoTotalInsumos.ToString("N2")</div>
-        <div class="col-md-4"><strong>Costo del artículo:</strong> @_reporte.CostoUnitarioTerminado.ToString("N2")</div>
+        <div class="col-md-4"><strong>Costo por unidad producida:</strong> @_reporte.CostoUnitarioTerminado.ToString("N2")</div>
       </div>
-      <table class="table table-sm"><thead><tr><th>Insumo</th><th>Lote</th><th class="text-end">Cantidad</th><th class="text-end">Costo línea</th></tr></thead>
+      <table class="table table-sm"><thead><tr><th>Insumo</th><th>Lote</th><th class="text-end">Cantidad</th><th class="text-end">Costo unitario</th><th class="text-end">Costo línea</th></tr></thead>
         <tbody>@foreach (var l in _reporte.Lineas){<tr><td><code>@l.CodArticuloInsumo</code> @l.DescripcionInsumo</td><td>@l.NumeroLote</td>
-          <td class="text-end">@l.CantidadConsumida.ToString("N3")</td><td class="text-end">@l.CostoLinea.ToString("N2")</td></tr>}</tbody></table>
+          <td class="text-end">@l.CantidadConsumida.ToString("N3")</td><td class="text-end">@l.CostoUnitario.ToString("N4")</td><td class="text-end">@l.CostoLinea.ToString("N2")</td></tr>}</tbody></table>
     }
   }
   </div>
@@ -308,7 +310,7 @@
  {
      if (!PuedeConvertir) return;
      if (!await Dialogos.ConfirmarAsync(
-         $"Se descontarán los insumos y se creará el lote {_loteProducido.Trim()} del terminado con vencimiento {_vencimientoProducido:dd/MM/yyyy}.",
+         $"Se descontarán los insumos y se creará el lote {_loteProducido.Trim()} del terminado con vencimiento {_vencimientoProducido:dd/MM/yyyy}. Costo por unidad producida: {_calculo!.CostoUnitarioProducido:N2}.",
          "Convertir producción", "Convertir")) return;
      _convirtiendo = true;
      var r = await Api.ConvertirAsync(Solicitud(true));
