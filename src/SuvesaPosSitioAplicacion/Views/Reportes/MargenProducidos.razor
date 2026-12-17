@@ -1,0 +1,160 @@
+@page "/moduloReportes/margen-producidos"
+@using SuvesaPosSitioAplicacion.Class
+@using SuvesaPosSitioAplicacion.ApiConexion
+@using SuvesaPosSitioAplicacion.DTOs.Produccion
+@using SuvesaPosSitioAplicacion.Services
+@inject IMargenProduccionApiCliente Api
+@inject IProduccionApiCliente ProduccionApi
+@inject IServicioDialogos Dialogos
+@inject IContextoSesion Sesion
+@inject IRelojEquipo RelojEquipo
+@inject IJSRuntime JS
+
+<AppPantalla Pantalla="Margen de artículos producidos" Codigo="MODULO_REPORTES.MARGEN_DE_ARTICULOS_PRODUCIDOS" Icono="bi-graph-up"
+             Subtitulo="Costo de cada producción y precio y margen de cada tarifa en ese momento. Margen = 1 − costo ÷ precio, solo en tarifas con precio" Nivel="NivelPantalla.Escritorio">
+    <ChildContent>
+        <div class="card mb-3"><div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-4">
+                    <label class="form-label small" for="mp-articulo">Producto terminado</label>
+                    <select id="mp-articulo" class="form-select form-select-sm" @bind="_idArticulo">
+                        <option value="0">Todos</option>
+                        @foreach (var p in _productos) { <option value="@p.Codigo">@p.CodArticulo — @p.Descripcion</option> }
+                    </select>
+                </div>
+                <div class="col-6 col-md-2"><label class="form-label small" for="mp-desde">Desde</label><input id="mp-desde" type="date" class="form-control form-control-sm" @bind="_desde" /></div>
+                <div class="col-6 col-md-2"><label class="form-label small" for="mp-hasta">Hasta</label><input id="mp-hasta" type="date" class="form-control form-control-sm" @bind="_hasta" /></div>
+                <div class="col-12 col-md-2">
+                    <div class="form-check"><input id="mp-anuladas" class="form-check-input" type="checkbox" @bind="_incluirAnuladas" /><label class="form-check-label small" for="mp-anuladas">Incluir anuladas</label></div>
+                </div>
+                <div class="col-12 col-md-2 d-flex flex-wrap gap-2">
+                    <button class="btn btn-sm btn-primary" @onclick="Consultar" disabled="@_cargando">@(_cargando ? "Consultando..." : "Consultar")</button>
+                    @if (_historial.Count > 0 && Sesion.Puede("MODULO_REPORTES.MARGEN_DE_ARTICULOS_PRODUCIDOS", AccionPantalla.Exportar))
+                    {
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="ExportarCsv"><i class="bi bi-filetype-csv me-1" aria-hidden="true"></i>CSV</button>
+                    }
+                </div>
+            </div>
+        </div></div>
+
+        @if (_consultado)
+        {
+            <div class="card mb-3">
+                <div class="card-header"><strong>Resumen por artículo</strong> <span class="text-secondary small">costo de las producciones vigentes y margen que deja hoy cada tarifa sobre el último costo</span></div>
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Artículo</th><th class="text-end">Producciones</th><th>Última</th><th class="text-end">Último costo</th><th class="text-end">Variación</th><th class="text-end">Mínimo</th><th class="text-end">Máximo</th><th class="text-end">Promedio</th><th>Margen vigente por tarifa</th></tr></thead>
+                    <tbody>
+                        @if (_resumen.Count == 0) { <tr><td colspan="9" class="text-center text-secondary py-3">No hay producciones en el período.</td></tr> }
+                        @foreach (var a in _resumen)
+                        {
+                            <tr>
+                                <td><code>@a.CodArticulo</code> @a.Descripcion</td>
+                                <td class="text-end">@a.Producciones</td>
+                                <td>@a.UltimaProduccion.ToString("dd/MM/yyyy")</td>
+                                <td class="text-end seepos-importe">@Formato.Importe(Convert.ToDecimal(a.UltimoCosto))</td>
+                                <td class="text-end @ClaseVariacion(a.VariacionUltimoCostoPorcentaje)">@ReporteMargenProducidos.Variacion(a.VariacionUltimoCostoPorcentaje)</td>
+                                <td class="text-end seepos-importe">@Formato.Importe(Convert.ToDecimal(a.CostoMinimo))</td>
+                                <td class="text-end seepos-importe">@Formato.Importe(Convert.ToDecimal(a.CostoMaximo))</td>
+                                <td class="text-end seepos-importe">@Formato.Importe(Convert.ToDecimal(a.CostoPromedio))</td>
+                                <td>
+                                    @if (a.Tarifas.Count == 0) { <span class="text-secondary small">Sin tarifas con precio</span> }
+                                    @foreach (var t in a.Tarifas)
+                                    {
+                                        <span class="badge text-bg-light border me-1" title="@($"Precio actual {Formato.Importe(Convert.ToDecimal(t.PrecioActual))}; antes {ReporteMargenProducidos.Porcentaje(t.MargenAnterior)}")">
+                                            @t.Tarifa: <span class="@ClaseMargen(t.MargenActual)">@ReporteMargenProducidos.Porcentaje(t.MargenActual)</span>
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><strong>Historial de producciones</strong> <span class="text-secondary small">el costo, el precio y el margen de cada tarifa tal como estaban al producir</span></div>
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Fecha</th><th>Artículo</th><th>Lote</th><th class="text-end">Cantidad</th><th class="text-end">Costo unitario</th><th class="text-end">Variación</th>
+                            @foreach (var t in _tarifas) { <th class="text-end">@t precio</th><th class="text-end">@t margen</th> }
+                            <th>Estado</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (_historial.Count == 0) { <tr><td colspan="@(7 + _tarifas.Count * 2)" class="text-center text-secondary py-3">No hay producciones en el período.</td></tr> }
+                        @foreach (var f in _historial)
+                        {
+                            <tr class="@(f.Anulada ? "text-decoration-line-through text-secondary" : null)">
+                                <td>@f.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td><code>@f.CodArticulo</code> @f.Descripcion<div class="small text-secondary">Producción #@f.IdProduccion · @f.Usuario</div></td>
+                                <td>@f.NumeroLote</td>
+                                <td class="text-end">@Formato.Cantidad(Convert.ToDecimal(f.Cantidad))</td>
+                                <td class="text-end seepos-importe">@Formato.Importe(Convert.ToDecimal(f.CostoUnitario))</td>
+                                <td class="text-end @ClaseVariacion(f.VariacionCostoPorcentaje)">@ReporteMargenProducidos.Variacion(f.VariacionCostoPorcentaje)</td>
+                                @foreach (var t in _tarifas)
+                                {
+                                    var celda = f.Tarifas.FirstOrDefault(x => x.Tarifa == t);
+                                    <td class="text-end seepos-importe">@(celda is null ? "—" : Formato.Importe(Convert.ToDecimal(celda.Precio)))</td>
+                                    <td class="text-end @(celda is null ? null : ClaseMargen(celda.Margen))">@(celda is null ? "—" : ReporteMargenProducidos.Porcentaje(celda.Margen))</td>
+                                }
+                                <td>@(f.Anulada ? "Anulada" : "Vigente")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table></div>
+            </div>
+        }
+    </ChildContent>
+</AppPantalla>
+
+@code {
+    private List<ProductoTerminado> _productos = new();
+    private long _idArticulo;
+    private DateTime _desde, _hasta;
+    private bool _incluirAnuladas;
+    private bool _cargando, _consultado;
+    private List<MargenArticuloResumen> _resumen = new();
+    private List<MargenProduccionFila> _historial = new();
+    private IReadOnlyList<string> _tarifas = Array.Empty<string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var hoy = await RelojEquipo.HoyAsync();
+        _hasta = hoy;
+        _desde = new DateTime(hoy.Year, hoy.Month, 1).AddMonths(-2);
+        var r = await ProduccionApi.ProductosTerminadosAsync(null);
+        _productos = r.Status == DTOs.Generated.ResponseStatus._0 && r.Responses is not null ? r.Responses.OrderBy(p => p.CodArticulo).ToList() : new();
+    }
+
+    private async Task Consultar()
+    {
+        _cargando = true;
+        var filtro = new MargenProduccionFiltro
+        {
+            IdArticulo = _idArticulo > 0 ? _idArticulo : null,
+            Desde = _desde.Date,
+            Hasta = _hasta.Date,
+            IncluirAnuladas = _incluirAnuladas,
+        };
+        var resumen = await Api.ResumenAsync(filtro);
+        var historial = await Api.HistorialAsync(filtro);
+        _cargando = false;
+        if (resumen.Status != DTOs.Generated.ResponseStatus._0 || historial.Status != DTOs.Generated.ResponseStatus._0)
+        {
+            var detalle = resumen.Status != DTOs.Generated.ResponseStatus._0 ? resumen.CurrentException : historial.CurrentException;
+            await Dialogos.ErrorAsync(detalle ?? "No se pudo consultar el margen de los artículos producidos.");
+            return;
+        }
+        _resumen = resumen.Responses ?? new();
+        _historial = historial.Responses ?? new();
+        _tarifas = ReporteMargenProducidos.Tarifas(_historial);
+        _consultado = true;
+    }
+
+    private async Task ExportarCsv()
+        => await JS.InvokeVoidAsync("seepos.descargarTexto", $"margen-producidos-{_desde:yyyyMMdd}-{_hasta:yyyyMMdd}.csv",
+            ReporteMargenProducidos.HistorialCsv(_historial), "text/csv;charset=utf-8");
+
+    // Costo que sube = mal para el margen (rojo); que baja = bien (verde).
+    private static string? ClaseVariacion(double? porcentaje) => porcentaje switch { > 0 => "text-danger", < 0 => "text-success", _ => null };
+    private static string ClaseMargen(double margen) => margen < 0 ? "text-danger fw-semibold" : "";
+}
