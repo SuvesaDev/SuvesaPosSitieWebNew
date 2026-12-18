@@ -731,7 +731,7 @@
         var accion = _idCompra > 0 ? "actualizar" : "registrar";
         if (!await Dialogos.ConfirmarAsync($"Se va a {accion} la compra y afectar el inventario. ¿Desea continuar?")) return;
         await ResolverTipoCambioAsync();
-        _guardando = true; var respuesta = _idCompra > 0 ? await Api.Editar(ArmarCompra()) : await Api.Crear(ArmarCompra()); _guardando = false;
+        _guardando = true; var respuesta = _idCompra > 0 ? await Api.Editar(ArmarCompra()) : await Api.Crear(ArmarCompra()); _guardando = false; await InvokeAsync(StateHasChanged);
         if (await Respuestas.CorrectaAsync(respuesta, $"{accion} la compra"))
         {
             var idCompraGuardada = respuesta.Responses?.IdCompra ?? _idCompra;
@@ -773,7 +773,7 @@
     private async Task ConfirmarAnulacion()
     {
         if (_idCompra <= 0 || string.IsNullOrWhiteSpace(_motivoAnulacion)) return;
-        _guardando = true; var respuesta = await Api.AnularConMotivo(_idCompra, _motivoAnulacion.Trim()); _guardando = false;
+        _guardando = true; var respuesta = await Api.AnularConMotivo(_idCompra, _motivoAnulacion.Trim()); _guardando = false; await InvokeAsync(StateHasChanged);
         if (!await Respuestas.CorrectaAsync(respuesta, "anular la compra")) return;
         await _modalAnular.OcultarAsync();
         Dialogos.Exito("Compra anulada: se revirtieron el inventario, el costo y la póliza.");

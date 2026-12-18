@@ -89,6 +89,9 @@ P-12: corregido en el API (un solo mensaje con DUA y factura faltantes, con prue
 | Pretoma | ✅ Pretoma #15 (Zapote, lote UATQ-A1): guardar conteo no cambia el inventario. |
 | Toma física | ✅ Suma de pretomas correcta (sistema 3,60, contado 3,00, dif. −0,60); la aprobación parcial ajusta solo lo contado: toma #8, pérdida 0,60 u costeada en 1,80. |
 | Contabilidad de la toma física | ❌ **P-14** — AjusteInventario #8 queda en **Error**: la plantilla no tiene versión vigente (una de las 15 que avisa P-02). Se simuló (cuadra) y se activó la versión 1 de la plantilla en staging; al reintentar, el evento quedó Contabilizado con el asiento Débito Merma y faltante 1,80 / Crédito Inventario de materia prima 1,80. Las otras 14 plantillas sin versión activa se simularon con payloads de prueba (todas cuadran) y se activaron: las 20 plantillas de la empresa tienen ya una versión activa. |
-| Mermas, Bodega (recibo, alistamiento, empaque, despacho), anulación de importación | No probados. |
+| Reporte Mermas | ✅ Muestra la toma física #8: UATQ-A1, 0,60 u × 3,00 = 1,80; coincide con el asiento de AjusteInventario. |
+| Anulación de importación | ✅ Importación #5 (UAT-IMP-261218-3), anulada antes del cierre con confirmación: "Importación #5 anulada" y regreso a la bandeja. |
+| Bodega: recibo, cola de alistamiento, empaque, despacho, rutas | ◐ Las cinco pantallas cargan con datos reales (cola con 69 órdenes, recibo con 2 pendientes, despacho con bultos empacados, rutas vacías). **No se ejecutó el flujo completo** (empacar, despachar, recibir): todas las órdenes y devoluciones pendientes son datos que no se crearon en este UAT y requeriría emitir ventas fiscales nuevas. |
+| Botón "Guardando..." en Compra | ✅ Corregido en el Web (`Compra.razor`: se refresca la pantalla antes de mostrar el error de Guardar/Anular); pendiente de desplegar. |
 
 Efecto de datos: el lote UATQ-A1 de UAT Pollo bajó 0,60 u por la toma #8, y la compra UAT-261218-C quedó anulada.
