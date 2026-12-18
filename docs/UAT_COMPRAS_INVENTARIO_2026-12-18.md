@@ -72,4 +72,5 @@ Costo de lote de la compra E: (15 + 10 de flete) ÷ 3 = 8,3333, reflejado en la 
 
 Contabilidad: en la Bandeja, CompraRegistrada #39, ImportacionCerrada #4 y ProduccionCerrada #66 quedaron Contabilizado.
 
-Sin corregir (no solicitados): P-11 (sin mensaje de éxito al registrar compra) y P-12 (cierre de importación reporta DUA y factura en dos errores separados).
+P-11: probable falso positivo; el código ya muestra el aviso "Compra registrada correctamente" (temporal) y se leyó la pantalla tras ocultarse. No reverificado en vivo.
+P-12: corregido en el API (un solo mensaje con DUA y factura faltantes, con prueba); pendiente de desplegar y reprobar en staging.
