@@ -87,3 +87,14 @@ darias ve los 7 grupos y las 29 pantallas del menú (Arranque 3, Catálogos 5, O
 - **F-04 cerrada:** las pólizas manuales NO pasan por aprobación. Se queda el modo actual; solo falta asignar el Autorizador (dueño) en Roles y modo si se quiere usar Aprobaciones para reabrir períodos y cierre anual.
 - **Flete en inventario:** se mantiene dentro del inventario del mayor (480,00) aunque la ficha lo excluya (430,00). No es falla; el auxiliar a costo de lote cuadra con el mayor.
 - **Saldos iniciales (F-02 / C-28):** los carga el usuario; la fecha de corte la define él al cargarlos.
+
+## Seguimiento de fallas menores (2026-12-18)
+| # | Resultado |
+|---|-----------|
+| F-08 | Parcialmente falso positivo: la casilla activa era "Solo con receta" (medicamentos), no la fórmula de producción (que sí se oculta). Se corrigió "Bonificado": queda deshabilitado y desmarcado cuando el artículo es gasto. |
+| F-09 | No era falla de cálculo: en el reporte Compras, "Cancelada" significa factura **pagada**, y Ventas vs. compras va sin IVA y por otra fecha. Se renombró el estado a "Pagada" en Compras. |
+| F-10 | Corregido: la etiqueta dice "sin costo" en vez de "costo sin costo" (selector y tabla de la calculadora). |
+| F-11 | Corregido: si la búsqueda por descripción no da resultados y el texto no tiene espacios, se reintenta por código (`UAT-261217-CARNE`). |
+| F-12 | Por diseño: Deducibilidad lista solo cuentas marcadas no deducibles; 6.1.6.12 está marcada deducible. Sin cambio. |
+| F-13 | Pendiente: hay que reproducirlo en vivo (el "Aceptar" del mensaje cierra también el formulario). No se tocó. |
+| B4 | Dato nuevo: el API sí tiene "inhabilitar artículo" (`Inhabilitado`); falta ubicar el botón en el sitio para probar el insumo inactivo. |

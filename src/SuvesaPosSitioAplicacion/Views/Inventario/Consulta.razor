@@ -575,7 +575,7 @@
                         <div class="form-check">
                             <input id="articulo-bonificado" class="form-check-input" type="checkbox"
                                    @bind="_edicion.Bonificado" @bind:after="AlCambiarBonificado"
-                                   disabled="@_esNuevo" />
+                                   disabled="@(_esNuevo || _edicion.EsGasto)" />
                             <label class="form-check-label" for="articulo-bonificado">Bonificado</label>
                         </div>
                     </div>
@@ -2769,6 +2769,7 @@
     {
         if (_edicion is null || !_edicion.EsGasto) return;
         _edicion.Servicio = false;
+        _edicion.Bonificado = false;
         _edicion.Lote = false;
         _edicion.LoteUnico = false;
         _tipoArticulo = 1;

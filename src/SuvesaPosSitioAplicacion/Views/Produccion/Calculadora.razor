@@ -85,7 +85,7 @@
           </div>
           @if (_seleccion.TryGetValue(c.IdInsumo, out var sel) && sel.Any())
           {
-            <table class="table table-sm mt-2 mb-0"><tbody>@foreach (var l in sel){<tr><td>Lote @l.Numero</td><td class="text-end">@l.Cantidad.ToString("N3")</td><td class="text-end text-muted">costo @EtiquetaLoteProduccion.Costo(CostoDe(l.IdStockLote))</td>
+            <table class="table table-sm mt-2 mb-0"><tbody>@foreach (var l in sel){<tr><td>Lote @l.Numero</td><td class="text-end">@l.Cantidad.ToString("N3")</td><td class="text-end text-muted">@EtiquetaLoteProduccion.ConCosto(CostoDe(l.IdStockLote))</td>
               <td class="text-end"><button class="btn btn-sm btn-link text-danger" @onclick="() => QuitarLote(c.IdInsumo, l.IdStockLote)">Quitar</button></td></tr>}</tbody></table>
           }
           <small class="@(InsumoCuadra(c) ? "text-success" : "text-danger")">

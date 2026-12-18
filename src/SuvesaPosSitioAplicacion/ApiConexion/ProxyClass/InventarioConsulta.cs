@@ -94,6 +94,17 @@ public sealed class InventarioConsulta : ProxyBase, IInventarioConsulta
                 ? await _api.BuscarCodigoArticuloAsync(peticion)
                 : await _api.BuscarDescripcionAsync(peticion);
 
+            // F-11 (UAT 2026-12-17): un código con letras o guiones (p. ej. UAT-261217-CARNE) no es solo dígitos y se buscaba solo por
+            // descripción, así que no aparecía. Si así no hay resultados y el texto no tiene espacios (parece un código), se reintenta por código.
+            if (!porCodigo && (r.Responses is null || !r.Responses.Any()) && !limpio.Any(char.IsWhiteSpace))
+            {
+                var porCod = await _api.BuscarCodigoArticuloAsync(new BuscarInventarioDTO
+                {
+                    ValorFiltro = limpio, Cod_Articulo = limpio, MostrarInhabilitados = incluirInhabilitados, IdBodega = idBodega
+                });
+                if (porCod.Responses is not null && porCod.Responses.Any()) r = porCod;
+            }
+
             return EnvelopeApi.A(r.Status, r.CurrentException, r.ValidationErrors, r.Responses);
         }, $"buscar en el inventario con {limpio}");
     }
