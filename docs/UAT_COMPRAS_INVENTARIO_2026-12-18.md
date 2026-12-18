@@ -74,3 +74,21 @@ Contabilidad: en la Bandeja, CompraRegistrada #39, ImportacionCerrada #4 y Produ
 
 P-11: probable falso positivo; el código ya muestra el aviso "Compra registrada correctamente" (temporal) y se leyó la pantalla tras ocultarse. No reverificado en vivo.
 P-12: corregido en el API (un solo mensaje con DUA y factura faltantes, con prueba); pendiente de desplegar y reprobar en staging.
+
+## Áreas que estaban sin cubrir (staging, 2026-12-18)
+
+| Área | Resultado |
+|---|---|
+| Reporte Existencias y lotes | ❌ **P-13** — valoraba cada lote con el costo de la ficha (`Inventario.Costo`) y no con el costo del lote: UATP2 salía a 3,00 y la Calculadora lo usa a 4,00. Corregido en el API (`ReportesOperacionManager.InventarioAsync`: usa `StockLote.CostoUnitario` si existe, si no el de la ficha) con prueba nueva; pendiente de desplegar y reprobar. |
+| Reporte ABC y Pareto | ✅ 39 registros, clases A/B/C con % acumulado creciente. |
+| Reporte Rotación y reorden | ✅ 216 artículos; los sin venta se marcan "Sin venta". |
+| Trazabilidad por lotes (kardex) | ✅ Lote UATI-K2: entrada IMP-4 (+4) y salida Producción #66 (−4), existencias anterior/nueva consistentes. |
+| Anulación de compra con stock consumido | ✅ Compra #39 (UAT-261218-E): se rechaza con "No hay existencia suficiente" porque parte del lote ya se usó en la producción #66. Comportamiento correcto. |
+| Anulación de compra solo-gasto | ✅ Compra #37 (UAT-261218-C): "Compra anulada: se revirtieron el inventario, el costo y la póliza"; en la Bandeja aparece CompraAnulada #37 Contabilizado. |
+| Aviso de éxito (P-11) | ✅ El aviso de éxito se ve ~6 s; P-11 era un falso positivo por el momento de la lectura. |
+| Pretoma | ✅ Pretoma #15 (Zapote, lote UATQ-A1): guardar conteo no cambia el inventario. |
+| Toma física | ✅ Suma de pretomas correcta (sistema 3,60, contado 3,00, dif. −0,60); la aprobación parcial ajusta solo lo contado: toma #8, pérdida 0,60 u costeada en 1,80. |
+| Contabilidad de la toma física | ❌ **P-14** — AjusteInventario #8 queda en **Error**: la plantilla no tiene versión vigente (una de las 15 que avisa P-02). Hay que simular y activar la plantilla; luego "Reintentar" el evento. |
+| Mermas, Bodega (recibo, alistamiento, empaque, despacho), anulación de importación | No probados. |
+
+Efecto de datos: el lote UATQ-A1 de UAT Pollo bajó 0,60 u por la toma #8, y la compra UAT-261218-C quedó anulada.
