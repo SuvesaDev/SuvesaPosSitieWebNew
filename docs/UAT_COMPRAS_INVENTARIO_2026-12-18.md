@@ -1,0 +1,53 @@
+# UAT — Compras, importaciones, inventario, producción, reportes y contabilidad (staging, 2026-12-18)
+
+Ambiente: https://staging.pos2650.com (sucursal Costa Pets). Datos de prueba con prefijo `UAT-`. No se cerró ningún período ni se tocaron datos ajenos. Las credenciales usadas las dio el usuario para esta prueba y no se registran aquí.
+
+## Resultado general
+
+| Área | Resultado |
+|---|---|
+| Compra sin gastos (UAT-261218-A) | OK. Stock sube, costo de lote correcto, asiento cuadra. |
+| Compra con gastos (UAT-261218-B) | OK. Flete prorrateado en partes iguales al costo de los lotes (cerdo 6,2500; carne 4,8333). |
+| Compra solo gastos (UAT-261218-C) | Se registra (ver hallazgo P-01). |
+| Importación (UAT-IMP-261218, importación #3) | OK en costos; ver P-04, P-05, P-06. |
+| Producción (calculadora, bitácora, anulada previas) | OK. Costo 45,67 total, 4,57 por unidad, margen 54,3 % a tarifa A. |
+| Traslado entre bodegas (#1 Zapote → Ferias) | OK, conserva costo del lote (3,00). |
+| Reportes | Compras, Ventas vs compras, Importaciones, Margen producidos, Lotes y vencimientos cargan; ver P-07, P-08, P-09. |
+| Contabilidad | Todos los eventos del día quedan Contabilizado tras corregir plantillas (P-02). Asientos cuadrados. |
+
+## Asientos verificados (Diario, 2026-12-18)
+
+- **A** compra: Dr Inventario mercadería 50,00 + Dr IVA soportado no acreditable 6,50 / Cr Cuentas por pagar 56,50.
+- **B** compra con gasto: Dr Inventario 54,00 (mercadería 44 + flete 10) + Dr IVA 7,02 / Cr CxP 61,02.
+- **C** solo gasto: Dr Inventario 8,00 + Dr IVA 1,04 / Cr CxP 9,04.
+- **Importación #3**: Dr Inventario materia prima 10.900,50; Dr IVA aduanal 3,00 / Cr CxP exterior 10.400,00; Cr Acreedores nacionalización 503,50. Cuadra (10.903,50).
+- **Producción #65**: Dr Inventario producto terminado 45,67 / Cr Inventario materia prima 45,67.
+
+## Hallazgos
+
+| Id | Severidad | Hallazgo | Propuesta |
+|---|---|---|---|
+| P-01 | Media | Compra solo de gasto: la pantalla advierte que el gasto no se suma a ningún lote, pero igual deja registrar y capitaliza 8,00 a Inventario sin lote que lo absorba (el mayor y el auxiliar divergen). | Bloquear, o contabilizar a cuenta de gasto. |
+| P-02 | Alta (ya resuelta en staging) | Las plantillas `ImportacionCerrada` y `ProduccionCerrada` solo tenían borrador, sin versión activa: los eventos quedaban en error (producciones #63/#64 y la importación #3). Se simularon (cuadran) y se activaron; los 3 eventos se reintentaron y quedaron Contabilizado. | Que el catálogo inicial deje activa cada plantilla al sembrar, o avise al desplegar. Revisar producción. |
+| P-03 | Media | Todo el IVA de compras manuales va a "IVA soportado no acreditable". | Confirmar con contabilidad si es el criterio deseado. |
+| P-04 | Media | El IVA acreditable que se captura en un costo logístico de la importación (65) no suma al "IVA acreditable (D-104)" del expediente (queda en 3,00). | Revisar suma. |
+| P-05 | Media | La importación aparece en el reporte Compras como "Compra crédito" por 20,00 (dólares) y se suma como colones al total comprado. | Convertir con el tipo de cambio o excluir. |
+| P-06 | Media | El lote de la importación (UATI-K1) queda "sin costo" en la calculadora, así que bloquea producción hasta que un administrador capture el costo. Está documentado en el diseño, pero no se avisa al cerrar la importación. | Avisar en el cierre, o crear la capa de costo. |
+| P-07 | Media | Reporte Compras: "IVA acreditable" 83,46 cuenta todo el IVA, mientras el asiento lo manda a "no acreditable". | Alinear criterio. |
+| P-08 | Baja | Reporte Lotes y vencimientos: la columna VENCE sale vacía en todas las filas. | Revisar mapeo de la fecha. |
+| P-09 | Baja | Formatos inconsistentes: fechas y montos en formato EE. UU. en búsqueda de compras y en el detalle de Ventas vs compras (29,282.61). Bitácora muestra "Bodega 10" (id) en vez del nombre. | Usar cultura es-CR. |
+| P-10 | Media | Calculadora de producción: el diálogo "Convertir producción" queda detrás de la ventana de producción, por lo que no se puede pulsar con el mouse (solo por código). | Subir el z-index del diálogo de confirmación. |
+| P-11 | Baja | Registrar compra no muestra mensaje de éxito; el formulario solo se limpia. | Agregar aviso. |
+| P-12 | Baja | Cierre de importación pide DUA y luego factura extranjera en dos errores separados. | Validar ambos documentos a la vez. |
+
+## Conciliación contra el mayor
+
+Siguen tres diferencias (CxC, CxP e Inventario) por saldos iniciales no cargados (F-02, conocido) y 39 existencias sin costo. No provienen de las compras UAT.
+
+## Datos de prueba a limpiar
+
+Compras UAT-261218-A/B/C y UAT-261217-002, importación #3 (UAT-IMP-261218, adjuntos UAT-DUA y UAT-FACT-EXT), producción #65 (lote UATM-261218), traslado #1, plantillas activadas (ImportacionCerrada, ProduccionCerrada, CobroAplicado, VentaEmitida v3) y la versión borrador v2 de VentaEmitida que bloquea el catálogo inicial.
+
+## No cubierto
+
+Toma física y pretoma, bodega (recibo, alistamiento, despacho), reporte Inventario/ABC/Rotación, kardex y auxiliar de inventario, anulación de compra e importación.
