@@ -98,3 +98,40 @@ darias ve los 7 grupos y las 29 pantallas del menú (Arranque 3, Catálogos 5, O
 | F-12 | Por diseño: Deducibilidad lista solo cuentas marcadas no deducibles; 6.1.6.12 está marcada deducible. Sin cambio. |
 | F-13 | Pendiente: hay que reproducirlo en vivo (el "Aceptar" del mensaje cierra también el formulario). No se tocó. |
 | B4 | Dato nuevo: el API sí tiene "inhabilitar artículo" (`Inhabilitado`); falta ubicar el botón en el sitio para probar el insumo inactivo. |
+
+## Ronda 2 en staging (2026-12-18, con sitio y API desplegados)
+Sitio con F-13 desplegado (tema.js) y API con F-07/F-09 (reporte Compras). Usuario darias, sucursal Costa Pets, datos `UAT-261217-`.
+
+| Falla | Resultado | Evidencia |
+|---|---|---|
+| F-03 Bitácora de pólizas manuales | **Corregida** | Póliza manual nueva → Bitácora muestra `AsientoContable #56`, Crear, darias, con su concepto |
+| F-07 Saldo de Compras con flete | **Corregida** | Compra UAT-261217-001: Monto 485,90, Saldo pendiente 542,40 |
+| F-08 Bonificado en gasto | **Corregida** | Artículo gasto: "Bonificado" deshabilitado y desmarcado |
+| F-09 Estado de Compras | **Corregida** | Se muestra "Pagada" / "Registrada" |
+| F-11 Búsqueda por código | **Corregida** | `UAT-261217-CARNE` devuelve el artículo (1 de 216) |
+| F-13 "Aceptar" cierra el formulario | **Corregida** | Póliza manual y anulación de producción: el error sale encima, "Aceptar" lo cierra y el formulario sigue abierto; sin restos de fondo ni bloqueo de scroll |
+| F-06 Vista previa con merma | **No verificada** | Ver F-14 |
+| F-10 Etiqueta "sin costo" | **No verificada** | Ver F-14 |
+
+Acciones de prueba: producción #63 (UATM1) anulada con motivo "UAT-261217 ronda 2…"; póliza manual "UAT-261217 ronda 2 póliza manual cuadrada" (Dr 1.1.1.1 / Cr 1.1.2.1, 100,00) — reversar desde Bandeja → Pólizas al limpiar.
+
+### Hallazgos nuevos
+- **F-14 (investigada, no es falla de la anulación ni del despliegue):** los lotes UATC1/UATP1/UATK1 siguen activos y con su existencia (100, 20 y 30), pero **vencieron** al cambiar el día. El formulario de Compra propone como vencimiento del lote la fecha de hoy (`_venceLote = DateTime.Today`) y solo rechaza fechas anteriores a la de la compra, así que se aceptó vencer el mismo 17/12. Desde el 18/12 el API no ofrece lotes vencidos (`getStockLotesArticulo`, §5 V1) y la calculadora los filtra; por eso la calculadora y la pestaña Lotes de la ficha salen vacías ("No hay lotes registrados"). El reporte Vencimiento de lotes sí los muestra como Vencido. Para repetir F-06/F-10 hace falta un lote con vencimiento futuro (nueva compra UAT).
+- **F-17 (baja, sin verificar):** en el reporte Vencimiento de lotes la columna VENCE sale vacía aunque el estado se calcula con la fecha.
+- **Mejora sugerida (decisión de negocio):** que Compra no proponga "hoy" como vencimiento y exija una fecha posterior a la de la compra, o avise; hoy un lote puede nacer ya a punto de vencer. Además, un lote vencido con existencia no se ve en la ficha, aunque el stock siga en el mayor.
+- **F-15 (baja):** consola con `<rect> attribute width: Expected length, "3,97"` — un gráfico SVG escribe el ancho con coma decimal (cultura es-CR).
+- **F-16 (baja):** guardar una póliza manual tardó ~25 s en mostrar el resultado.
+
+### Sin cambios en esta ronda
+Siguen en error 8 eventos de venta (`La partida no cuadra…`, C-27) y las producciones #63/#64 (`ProduccionCerrada` sin versión vigente, F-01). Son configuración de staging (sincronizar catálogo, activar plantillas, reintentar), no se tocaron. Saldos iniciales (F-02) los carga el usuario.
+
+### Cierre de la ronda 2: compra con lotes vigentes y F-06 (2026-12-18)
+Se registró la compra UAT-261217-002 (ISEMMA PARTNERS SRL, crédito 30 días, bodega Zapote): CARNE 100 u. a 3,00 (lote UATC2), POLLO 20 u. a 4,00 (UATP2), CERDO 30 u. a 5,00 (UATK2), todos con vencimiento 30/06/2027; gravado 530,00, IVA 68,90, total 598,90. Los lotes aparecen en la calculadora con existencia y costo.
+
+| Falla | Resultado | Evidencia |
+|---|---|---|
+| F-06 Vista previa con merma | **Corregida** | Producción de 10 u. con merma de 1: insumos 40,70 → costo por unidad 3,82 (38,221 ÷ 10; la merma sobre el 3% sale del costo del terminado). Antes de la corrección daba 4,07. Solo se calculó; no se convirtió. |
+| F-10 Etiqueta "sin costo" | **Sin verificar en vivo** | Todos los lotes nuevos tienen costo; queda cubierta por prueba unitaria (`EtiquetaLoteProduccionTests`). |
+| F-14 | **Aclarada** | Con vencimiento futuro, los lotes sí se ofrecen. |
+
+Datos de prueba nuevos para limpiar: compra UAT-261217-002 con lotes UATC2/UATP2/UATK2 (sin consumir). No verifiqué su asiento en la Bandeja en esta pasada.
