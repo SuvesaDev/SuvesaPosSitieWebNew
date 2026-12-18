@@ -134,4 +134,6 @@ Se registró la compra UAT-261217-002 (ISEMMA PARTNERS SRL, crédito 30 días, b
 | F-10 Etiqueta "sin costo" | **Sin verificar en vivo** | Todos los lotes nuevos tienen costo; queda cubierta por prueba unitaria (`EtiquetaLoteProduccionTests`). |
 | F-14 | **Aclarada** | Con vencimiento futuro, los lotes sí se ofrecen. |
 
-Datos de prueba nuevos para limpiar: compra UAT-261217-002 con lotes UATC2/UATP2/UATK2 (sin consumir). No verifiqué su asiento en la Bandeja en esta pasada.
+Datos de prueba nuevos para limpiar: compra UAT-261217-002 con lotes UATC2/UATP2/UATK2 (sin consumir). Asiento verificado (ver abajo).
+
+**Asiento de la compra UAT-261217-002 (Compras #34):** evento `CompraRegistrada` Contabilizado; póliza del 18/12/2026 de 3 líneas por 598,90: Dr 1.1.6.1.4 Mercadería para la venta 530,00 · Dr 6.1.6.12 IVA soportado no acreditable 68,90 · Cr 2.1.1.1 Cuentas por pagar proveedores 598,90. Cuadra y repite la estructura de la compra #33.
