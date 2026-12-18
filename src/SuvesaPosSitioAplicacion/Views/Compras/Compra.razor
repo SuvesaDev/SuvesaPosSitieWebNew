@@ -78,7 +78,7 @@
                     </div>
                 </div>
                 <div class="col-12 col-xl-4">
-                    <div class="card h-100 seepos-compras-totales"><div class="card-header"><strong>Totales de compra</strong></div><div class="card-body"><dl class="row mb-0"><dt class="col-7 fw-normal text-secondary">Exento</dt><dd class="col-5 text-end">@Formato.Importe(TotalExento)</dd><dt class="col-7 fw-normal text-secondary">Gravado</dt><dd class="col-5 text-end">@Formato.Importe(TotalGravado)</dd><dt class="col-7 fw-normal text-secondary">Descuento</dt><dd class="col-5 text-end">@Formato.Importe(_totales.Descuento)</dd><dt class="col-7 fw-normal text-secondary">Impuesto</dt><dd class="col-5 text-end">@Formato.Importe(_totales.Impuesto)</dd><dt class="col-7">Total</dt><dd class="col-5 text-end fs-5">@Formato.Importe(_totales.Total)</dd></dl><button class="btn btn-primary w-100 mt-3" disabled="@(_guardando || _lineas.Count == 0)" @onclick="Guardar"><i class="bi bi-floppy me-2" aria-hidden="true"></i>@(_guardando ? "Guardando..." : _idCompra > 0 ? "Guardar cambios" : "Registrar compra")</button>@if (_idCompra > 0 && !_compraAnulada) { <button class="btn btn-outline-danger w-100 mt-2" disabled="@_guardando" @onclick="Anular"><i class="bi bi-x-circle me-2" aria-hidden="true"></i>Anular compra</button> }</div></div>
+                    <div class="card h-100 seepos-compras-totales"><div class="card-header"><strong>Totales de compra</strong></div><div class="card-body"><dl class="row mb-0"><dt class="col-7 fw-normal text-secondary">Exento</dt><dd class="col-5 text-end">@Formato.Importe(TotalExento)</dd><dt class="col-7 fw-normal text-secondary">Gravado</dt><dd class="col-5 text-end">@Formato.Importe(TotalGravado)</dd><dt class="col-7 fw-normal text-secondary">Descuento</dt><dd class="col-5 text-end">@Formato.Importe(_totales.Descuento)</dd><dt class="col-7 fw-normal text-secondary">Impuesto</dt><dd class="col-5 text-end">@Formato.Importe(_totales.Impuesto)</dd><dt class="col-7">Total</dt><dd class="col-5 text-end fs-5">@Formato.Importe(_totales.Total)</dd></dl><button class="btn btn-primary w-100 mt-3" disabled="@(_guardando || _lineas.Count == 0 || Reparto.SinDondeRepartir)" @onclick="Guardar"><i class="bi bi-floppy me-2" aria-hidden="true"></i>@(_guardando ? "Guardando..." : _idCompra > 0 ? "Guardar cambios" : "Registrar compra")</button>@if (_idCompra > 0 && !_compraAnulada) { <button class="btn btn-outline-danger w-100 mt-2" disabled="@_guardando" @onclick="Anular"><i class="bi bi-x-circle me-2" aria-hidden="true"></i>Anular compra</button> }</div></div>
                 </div>
             </div>
 
@@ -129,7 +129,7 @@
                             <p class="small text-secondary mb-2">Total de gastos de la factura: @Formato.Importe(Reparto.TotalGasto). Se reparte en partes iguales entre las líneas de mercadería que manejan lote. El total de la factura y la cuenta por pagar no cambian; el costo de la ficha del artículo queda como viene en la línea.</p>
                             @if (Reparto.SinDondeRepartir)
                             {
-                                <div class="alert alert-warning py-2 mb-0">Ninguna línea de esta factura maneja lote, así que el gasto no se suma al costo de ningún lote. Agregue mercadería con lote o quite la línea de gasto.</div>
+                                <div class="alert alert-danger py-2 mb-0">Ninguna línea de esta factura maneja lote, así que el gasto no tiene a qué costo sumarse y la compra no se puede registrar. Agregue mercadería con lote o quite la línea de gasto.</div>
                             }
                             else
                             {
@@ -160,7 +160,7 @@
     <BodyTemplate>
         <div class="row g-2 align-items-end mb-3"><div class="col-12 col-md-4"><label class="form-label">Factura</label><input class="form-control" @bind="_filtroFactura" @onkeydown="TeclaBuscarCompras" /></div><div class="col-12 col-md-4"><label class="form-label">Proveedor</label><input class="form-control" @bind="_filtroProveedor" @onkeydown="TeclaBuscarCompras" /></div><div class="col-12 col-md-4 d-grid"><button type="button" class="btn btn-outline-primary" disabled="@_buscandoCompras" @onclick="BuscarCompras">@(_buscandoCompras ? "Buscando…" : "Buscar")</button></div></div>
         @if (_comprasEncontradas.Count == 0) { <p class="text-secondary text-center py-4">@(_busquedaComprasHecha ? "No se encontraron compras con esos filtros." : "Use uno de los filtros para consultar compras.")</p> }
-        else { <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Factura</th><th>Proveedor</th><th>Fecha</th><th class="text-end">Total</th><th></th></tr></thead><tbody>@foreach (var compra in _comprasEncontradas) { <tr><td>@compra.Factura@if (compra.Anulada) { <span class="badge text-bg-secondary ms-2">Anulada</span> } else if (compra.FacturaCancelado) { <span class="badge text-bg-warning ms-2">Cancelada por devolución</span> }</td><td>@compra.NombreProveedor</td><td>@compra.Fecha</td><td class="text-end">@Formato.Importe(compra.TotalFactura)</td><td class="text-end"><button type="button" class="btn btn-sm btn-primary" @onclick="() => CargarCompra(compra.IdCompra)">Abrir</button></td></tr> }</tbody></table></div> }
+        else { <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Factura</th><th>Proveedor</th><th>Fecha</th><th class="text-end">Total</th><th></th></tr></thead><tbody>@foreach (var compra in _comprasEncontradas) { <tr><td>@compra.Factura@if (compra.Anulada) { <span class="badge text-bg-secondary ms-2">Anulada</span> } else if (compra.FacturaCancelado) { <span class="badge text-bg-warning ms-2">Cancelada por devolución</span> }</td><td>@compra.NombreProveedor</td><td>@FechaCompra(compra.Fecha)</td><td class="text-end">@Formato.Importe(compra.TotalFactura)</td><td class="text-end"><button type="button" class="btn btn-sm btn-primary" @onclick="() => CargarCompra(compra.IdCompra)">Abrir</button></td></tr> }</tbody></table></div> }
     </BodyTemplate>
 </HxModal>
 
@@ -353,6 +353,8 @@
     private string ClaveTipoCambio() => $"{_moneda}|{_fecha:yyyyMMdd}";
     private List<BodegaOperativa> _bodegas = new();
     private List<FacturaCompraDTO> _comprasEncontradas = new();
+    // P-09: el API entrega la fecha como texto en formato EE. UU. (MM/dd/yyyy hh:mm:ss tt); se muestra como dd/MM/yyyy.
+    private static string FechaCompra(string? texto) => DateTime.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) || DateTime.TryParse(texto, CultureInfo.GetCultureInfo("es-CR"), DateTimeStyles.None, out f) ? f.ToString("dd/MM/yyyy") : texto ?? "";
     private ProveedorDTO? _proveedor;
     private InventarioDTO? _articuloActual;
     /// <summary>Catálogo de presentaciones (unidad de medida de la ficha) por código; el artículo de la línea solo trae el código.</summary>
@@ -722,6 +724,7 @@
         var errorEncabezado = ValidarEncabezado();
         if (errorEncabezado is not null) { await Dialogos.ErrorAsync(errorEncabezado); return; }
         if (_lineas.Count == 0) { await Dialogos.ErrorAsync("Agregue al menos un artículo antes de guardar."); return; }
+        if (Reparto.SinDondeRepartir) { await Dialogos.ErrorAsync("La factura tiene líneas de gasto pero ninguna mercadería con lote que las absorba en su costo. Agregue mercadería con lote o quite el gasto."); return; }
         if (_compraAnulada) { await Dialogos.ErrorAsync("Esta compra está anulada y no se puede modificar."); return; }
         if (_enviadoDgt && _idCompra > 0) { await Dialogos.ErrorAsync("Esta compra ya fue aceptada en Hacienda. No se pueden cambiar cantidades, impuesto ni total."); return; }
         if (_tipoCompra == 2 && _idCompra == 0 && string.IsNullOrWhiteSpace(_formaPagoCompra)) { await Dialogos.ErrorAsync("Indique la forma de pago de la compra de contado."); return; }

@@ -214,7 +214,7 @@
                             <div class="col-md-2"><label class="form-label">Monto en USD</label><input type="number" min="0" step="0.01" class="form-control" @bind="_costo.MontoOrigen" /></div>
                             <div class="col-md-2"><label class="form-label">Tipo de cambio de esta factura</label><input type="number" min="0.000001" step="0.000001" class="form-control" @bind="_costo.TipoCambio" /></div>
                         }
-                        <div class="col-md-2"><label class="form-label">IVA acreditable</label><input type="number" min="0" step="0.01" class="form-control" @bind="_costo.IvaAcreditable" /></div>
+                        <div class="col-md-2"><label class="form-label">IVA acreditable</label><input type="number" min="0" step="0.01" class="form-control" @bind="_costo.IvaAcreditable" /><div class="form-text">Solo suma al IVA acreditable cuando el costo se respalda con una factura local (XML) con Mensaje Receptor aceptado.</div></div>
                         <div class="col-md-3"><div class="form-check mt-4"><input class="form-check-input" type="checkbox" id="costo-estimado" @bind="_costo.EsEstimado" /><label class="form-check-label" for="costo-estimado">Proforma estimada</label></div></div>
                         @if (_costo.EsEstimado)
                         {
