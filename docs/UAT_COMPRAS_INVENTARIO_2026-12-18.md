@@ -51,3 +51,25 @@ Compras UAT-261218-A/B/C y UAT-261217-002, importación #3 (UAT-IMP-261218, adju
 ## No cubierto
 
 Toma física y pretoma, bodega (recibo, alistamiento, despacho), reporte Inventario/ABC/Rotación, kardex y auxiliar de inventario, anulación de compra e importación.
+
+## Reteste tras el despliegue de las correcciones (staging, 2026-12-18)
+
+Datos nuevos: compra UAT-261218-E (cerdo con lote 3 × 5 + flete 10, crédito, Zapote) = compra #39; importación UAT-IMP-261218-2 (carne con lote, 4 × USD 3) = importación #4; producción #66 (lote UATM-261218B).
+
+| Hallazgo | Resultado | Evidencia |
+|---|---|---|
+| P-01 gasto sin mercadería con lote | ✅ Web: aviso rojo y botón "Registrar compra" deshabilitado. El rechazo del API no se pudo forzar desde la pantalla (el botón lo impide); lo cubre la prueba automatizada. | Compra de solo flete |
+| P-02 aviso de plantilla sin versión activa | ✅ "Actualizar con el catálogo inicial" lista 15 plantillas sin versión activa (AjusteInventario, AperturaCaja, CobroAplicadoUsd, ComisionLiquidada, CorteEntregaPendiente, DepositoConfirmado, DevolucionCompraRegistrada, DevolucionFondoCaja, DiferenciaCaja, FaltanteCastigado, FaltanteRebajadoPlanilla, LiquidacionProcesador, NotaCreditoEmitida, PagoProveedorAplicado, PagoProveedorAplicadoUsd). Sus eventos darán error hasta activarlas. | Contabilidad › Catálogo cuentas |
+| P-04 texto de IVA acreditable | ✅ Texto visible bajo "IVA acreditable" en el expediente. | Importación #4 |
+| P-05 importación en colones en reporte Compras | ✅ UAT-IMP-261218 aparece con 10.400,00 (antes 20,00). | Reporte Compras |
+| P-06 cierre de importación deja costo en el lote | ✅ Lote UATI-K2 sale con costo 1.635,10 en la calculadora (el lote viejo UATI-K1 sigue "sin costo", esperado); la producción #66 usó ese costo (carne 6.540,40). | Calculadora, Bitácora |
+| P-07 IVA acreditable solo con comprobante aceptado | ✅ KPI pasó de 83,46 a 0,00. | Reporte Compras |
+| P-08 columna "Vence" en Lotes | ✅ | Reporte Lotes |
+| P-09 fechas/columnas/bodega | ✅ Ventas vs. compras con Fecha/Ventas/Compras/Diferencia; Bitácora muestra "Bodega Zapote". Fechas dd/MM/yyyy en el reporte. | — |
+| P-10 diálogo "Convertir" tapado | ✅ El diálogo queda por encima y se confirma con clic normal. | Calculadora |
+
+Costo de lote de la compra E: (15 + 10 de flete) ÷ 3 = 8,3333, reflejado en la calculadora y en la bitácora de la producción #66.
+
+Contabilidad: en la Bandeja, CompraRegistrada #39, ImportacionCerrada #4 y ProduccionCerrada #66 quedaron Contabilizado.
+
+Sin corregir (no solicitados): P-11 (sin mensaje de éxito al registrar compra) y P-12 (cierre de importación reporta DUA y factura en dos errores separados).
