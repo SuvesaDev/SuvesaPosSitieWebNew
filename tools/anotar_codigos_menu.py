@@ -104,6 +104,10 @@ def preorden_codigos(raices):
             es_grupo_catalogos = mcod == "PARAMETROS" and cadena[0] == "Catálogos"
             modulo_codigo = "CATALOGOS" if es_grupo_catalogos or mcod == "CATALOGOS" else mcod
             tramo = cadena[1:] if es_grupo_catalogos else cadena
+            # Contabilidad se agrupa en subgrupos solo para presentarse: cada nodo conserva
+            # el codigo plano CONTABILIDAD.<SLUG> (los roles ya asignados no se invalidan).
+            if mcod == "CONTABILIDAD":
+                tramo = cadena[-1:]
             codigos.append(modulo_codigo if not tramo else modulo_codigo + "." + ".".join(slug(t) for t in tramo))
             for h in nodo["hijos"]:
                 visita(h, modulo_codigo, cadena[1:] + [h["titulo"]] if modulo_codigo == "CATALOGOS" else cadena + [h["titulo"]])
@@ -131,6 +135,11 @@ def main():
     m = re.search(r"Items\s*=\s*new\s+ItemMenu\s*\[\s*\]\s*", limpio)
     inicio = limpio.index("{", m.end())
     raices, _ = _parse_list(limpio, inicio)
+    if "Gestión Comercial" in [r["titulo"] for r in raices] and "--incluir-comercial" not in sys.argv:
+        print("ERROR: el módulo 'Gestión Comercial' usa códigos escritos a mano (COMERCIAL.*) que este script no puede "
+              "reconstruir desde los títulos: regenerarlo los renombra y rompe los permisos ya asignados. "
+              "Edite el menú y la semilla a mano, o pase --incluir-comercial si sabe lo que hace.", file=sys.stderr)
+        sys.exit(3)
     codigos = preorden_codigos(raices)
 
     # 3) insertar `Codigo = "..."` tras cada linea `Titulo = "...",`

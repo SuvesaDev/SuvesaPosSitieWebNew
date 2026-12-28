@@ -144,13 +144,74 @@ public class FiltroMenuTests
         // maquila, Mermas) + 1 (Panel ejecutivo) + 1 (Tablero de Consignación, pantalla
         // huérfana que ya existía sin nodo de menú) + 1 (Ventas entre horas) + 1
         // (Importaciones) + 1 (Reportes → Importaciones, KPI trasladado fuera de
-        // Compras → Importaciones) + 1 (Pretoma) + 1 (Boletas de Consignación) + 1 (Recibo de mercadería).
-        // + 4 (módulo Cobranza: Cobranza, Seguimiento, Dashboard, Gerencial).
-        // + 1 (Cobranza → Autorizaciones de crédito: aprobación de facturas a crédito a clientes morosos).
-        // + 1 (Ventas → Nota de crédito externa: NC electrónica contra un comprobante del sistema anterior, solo administradores).
-        // + 10 (módulo Gestión Comercial: el módulo, Parámetros comerciales, Calendario hábil, Catálogos comerciales, las
-        // clasificaciones de clientes y de artículos, la Cobertura de vacaciones, las Metas de ventas, el Centro de alertas y
-        // su Supervisión).
-        Assert.Equal(152, Contar(MenuSeePos.Items));   // 124 + Cobranza + Autorizaciones + IVA Repercutido, Soportado y Prorrata + Nota de crédito externa + Gestión Comercial + Panel de metas + Atribución SAC + 3 de Faltantes + 2 de Venta cruzada + Recibos de cobro + Margen de artículos producidos
+        // Compras → Importaciones) — ver PLAN_MODULO_REPORTES_ERP_WEB.md. + 3 (módulo
+        // Contabilidad: raíz + Configuración emisor + Catálogo cuentas, W1) + 2
+        // (Dimensiones, Plantillas, W2) + 2 (Bandeja, Reproceso, W3) + 6 (Diario, Mayor,
+        // Auxiliar CxC, Auxiliar CxP, Auxiliar Inventario, Bitácora, W4) + 6 (Cierre,
+        // Cierre anual, Balanza, Estado de resultados, Balance general, Flujo de
+        // efectivo, W5) + 1 (Pretoma) + 1 (Boletas de Consignación) + 6 (módulo Bodega:
+        // raíz + Cola, Empaque, Despacho, Ubicaciones, Rutas) + 1 (Recibo de mercadería) + 4
+        // (módulo Cobranza: Cobranza, Seguimiento, Dashboard, Gerencial) + 1 (Cobranza →
+        // Autorizaciones de crédito) + 3 (IVA Repercutido, Soportado y Prorrata).
+        // + 1 (Ventas → Nota de crédito externa) + 17 (módulo Gestión Comercial: parámetros, calendario, catálogos, clasificaciones, coberturas,
+        // metas, centro de alertas y supervisión, panel de metas, atribución del SAC, faltantes y venta cruzada), que llegaron de develop.
+        Assert.Equal(189, Contar(MenuSeePos.Items));   // +7 subgrupos de Contabilidad (solo presentación; las hojas conservan su código) + Margen de artículos producidos (develop)
+        //   // 163 + los 18 de develop + Recibos de cobro; develop suma "Consulta de Arqueos" y quita "Bodega → Ubicaciones" (ya está en Catálogos)
+    }
+
+    private sealed class ContabilidadFalsa : IContextoContabilidad
+    {
+        public ContabilidadFalsa(bool habilitada) => HabilitadaEmisorActual = habilitada;
+        public bool HabilitadaEmisorActual { get; }
+        public Task ResolverAsync(long idEmpresa, int idEmisor, int idSucursal, CancellationToken ct = default) => Task.CompletedTask;
+        public Task ResolverSucursalAsync(int idSucursal, CancellationToken ct = default) => Task.CompletedTask;
+        public void NotificarSucursal(int idSucursal, bool habilitada) { }
+        public event Action? Cambio { add { } remove { } }
+    }
+
+    private static ItemMenu HojaContabilidad(ItemMenu raiz, string codigo)
+        => raiz.Hijos.SelectMany(g => g.Hijos).Single(h => h.Codigo == codigo);
+
+    [Fact]
+    public void Contabilidad_SeAgrupaEnSieteGruposYConservaLosCodigosDeLasHojas()
+    {
+        var raiz = MenuSeePos.Items.Single(i => i.Codigo == "CONTABILIDAD");
+        Assert.Equal(7, raiz.Hijos.Count);
+        Assert.All(raiz.Hijos, g => Assert.True(g.EsGrupo));
+        Assert.Equal(30, raiz.Hijos.SelectMany(g => g.Hijos).Count());
+        Assert.Equal("CONTABILIDAD.DIARIO", HojaContabilidad(raiz, "CONTABILIDAD.DIARIO").Codigo);
+    }
+
+    [Fact]
+    public void Contabilidad_ApagadaDejaSoloLaConfiguracion()
+    {
+        var raiz = MenuSeePos.Items.Single(i => i.Codigo == "CONTABILIDAD");
+        var sesion = new SesionFalsa(false, "CONTABILIDAD.CONFIGURACION_EMISOR", "CONTABILIDAD.CATALOGO_CUENTAS");
+        var apagada = new ContabilidadFalsa(habilitada: false);
+
+        Assert.True(FiltroMenu.EsVisible(raiz, sesion, apagada));
+        Assert.True(FiltroMenu.EsVisible(HojaContabilidad(raiz, "CONTABILIDAD.CONFIGURACION_EMISOR"), sesion, apagada));
+        Assert.False(FiltroMenu.EsVisible(HojaContabilidad(raiz, "CONTABILIDAD.CATALOGO_CUENTAS"), sesion, apagada));
+        Assert.False(FiltroMenu.EsVisible(raiz, sesion));
+    }
+
+    [Fact]
+    public void Contabilidad_ApagadaElSuperAdministradorSoloVeLaConfiguracion()
+    {
+        var raiz = MenuSeePos.Items.Single(i => i.Codigo == "CONTABILIDAD");
+        var sesion = new SesionFalsa(superAdmin: true);
+        var apagada = new ContabilidadFalsa(habilitada: false);
+
+        Assert.True(FiltroMenu.EsVisible(raiz, sesion, apagada));
+        Assert.False(FiltroMenu.EsVisible(HojaContabilidad(raiz, "CONTABILIDAD.CATALOGO_CUENTAS"), sesion, apagada));
+    }
+
+    [Fact]
+    public void Contabilidad_VisibleCuandoEstaHabilitadaYElRolTienePermiso()
+    {
+        var raiz = MenuSeePos.Items.Single(i => i.Codigo == "CONTABILIDAD");
+        var sesion = new SesionFalsa(false, "CONTABILIDAD.CONFIGURACION_EMISOR");
+
+        Assert.True(FiltroMenu.EsVisible(raiz, sesion, new ContabilidadFalsa(habilitada: true)));
     }
 }

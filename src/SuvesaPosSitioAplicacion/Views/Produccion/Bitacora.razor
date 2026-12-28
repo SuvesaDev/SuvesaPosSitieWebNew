@@ -63,7 +63,7 @@
       <div class="col-6 col-md-3"><span class="text-secondary small d-block">Costo por unidad producida</span><strong>@_detalle.CostoUnitarioTerminado.ToString("N2")</strong></div>
       <div class="col-6 col-md-3"><span class="text-secondary small d-block">Lote producido</span>@_detalle.NumeroLoteProducido</div>
       <div class="col-6 col-md-3"><span class="text-secondary small d-block">Vence</span>@_detalle.VencimientoLoteProducido.ToString("dd/MM/yyyy")</div>
-      <div class="col-6 col-md-3"><span class="text-secondary small d-block">Bodega</span>@_detalle.Bodega</div>
+      <div class="col-6 col-md-3"><span class="text-secondary small d-block">Bodega</span>@NombreBodega(_detalle.Bodega)</div>
       <div class="col-6 col-md-3"><span class="text-secondary small d-block">Elaborado por</span>@(_detalle.Usuario ?? "—")</div>
     </div>
 
@@ -130,7 +130,15 @@
  private ProduccionReporte? _detalle;
  private bool _cargandoDetalle;
 
- protected override Task OnInitializedAsync() => CargarBitacora();
+ private List<Bodega> _bodegas = new();
+ private string NombreBodega(int id) => _bodegas.FirstOrDefault(b => b.IdBodega == id)?.NombreBodega ?? $"Bodega {id}";
+
+ protected override async Task OnInitializedAsync()
+ {
+     var b = await Api.BodegasAsync();
+     if (Ok(b)) _bodegas = b.Responses ?? new();
+     await CargarBitacora();
+ }
 
  private static bool Ok<T>(LoteEnvelope<T> r) => r.Status == ResponseStatus._0 && r.Responses is not null;
 

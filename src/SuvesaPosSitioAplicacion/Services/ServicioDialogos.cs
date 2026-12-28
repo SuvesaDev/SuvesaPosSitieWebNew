@@ -1,5 +1,6 @@
 using Havit.Blazor.Components.Web;
 using Havit.Blazor.Components.Web.Bootstrap;
+using Microsoft.JSInterop;
 
 namespace SuvesaPosSitioAplicacion.Services;
 
@@ -8,11 +9,45 @@ public sealed class ServicioDialogos : IServicioDialogos
 {
     private readonly IHxMessageBoxService _cajas;
     private readonly IHxMessengerService _avisos;
+    private readonly IJSRuntime _js;
+    private IJSObjectReference? _modulo;
 
-    public ServicioDialogos(IHxMessageBoxService cajas, IHxMessengerService avisos)
+    public ServicioDialogos(IHxMessageBoxService cajas, IHxMessengerService avisos, IJSRuntime js)
     {
         _cajas = cajas;
         _avisos = avisos;
+        _js = js;
+    }
+
+    /// <summary>
+    /// Muestra un mensaje sin cerrar el formulario modal que haya debajo (Havit cierra el modal previo al abrir otro;
+    /// ver tema.js, UAT F-13). Si el JS no esta disponible (prerender, circuito caido) el mensaje se muestra igual.
+    /// </summary>
+    private async Task<MessageBoxButtons> MostrarAsync(MessageBoxRequest peticion)
+    {
+        var protegido = await IntentarJsAsync("modalesAntesDeMensaje");
+        try
+        {
+            return await _cajas.ShowAsync(peticion);
+        }
+        finally
+        {
+            if (protegido) await IntentarJsAsync("modalesDespuesDeMensaje");
+        }
+    }
+
+    private async Task<bool> IntentarJsAsync(string funcion)
+    {
+        try
+        {
+            _modulo ??= await _js.InvokeAsync<IJSObjectReference>("import", "./js/tema.js");
+            await _modulo.InvokeVoidAsync(funcion);
+            return true;
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException or TaskCanceledException)
+        {
+            return false;
+        }
     }
 
     public async Task<bool> ConfirmarAsync(string mensaje, string? titulo = null, string? textoConfirmar = null)
@@ -20,7 +55,7 @@ public sealed class ServicioDialogos : IServicioDialogos
         // Con texto propio hace falta el boton Custom; sin el, basta Si/No.
         var conTextoPropio = !string.IsNullOrWhiteSpace(textoConfirmar);
 
-        var r = await _cajas.ShowAsync(new MessageBoxRequest
+        var r = await MostrarAsync(new MessageBoxRequest
         {
             Title = titulo ?? "Confirmar",
             Text = mensaje,
@@ -34,7 +69,7 @@ public sealed class ServicioDialogos : IServicioDialogos
 
     public async Task<bool> ConfirmarPeligroAsync(string mensaje, string? titulo = null)
     {
-        var r = await _cajas.ShowAsync(new MessageBoxRequest
+        var r = await MostrarAsync(new MessageBoxRequest
         {
             Title = titulo ?? "Confirmar",
             Text = mensaje,
@@ -48,7 +83,7 @@ public sealed class ServicioDialogos : IServicioDialogos
     }
 
     public Task InformarAsync(string mensaje, string? titulo = null)
-        => _cajas.ShowAsync(new MessageBoxRequest
+        => MostrarAsync(new MessageBoxRequest
         {
             Title = titulo ?? "Aviso",
             Text = mensaje,
@@ -56,7 +91,7 @@ public sealed class ServicioDialogos : IServicioDialogos
         });
 
     public Task ErrorAsync(string mensaje, string? titulo = null)
-        => _cajas.ShowAsync(new MessageBoxRequest
+        => MostrarAsync(new MessageBoxRequest
         {
             Title = titulo ?? "Error",
             Text = mensaje,

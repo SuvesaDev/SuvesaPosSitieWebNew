@@ -17,6 +17,10 @@
         <option value="reingreso">Volvió a bodega (reingreso)</option>
         <option value="merma">Merma o pérdida en tránsito</option>
       </select>
+      @if (_destino == "merma")
+      {
+        <p class="form-text">La merma da de baja el inventario perdido. Si Contabilidad está activa, queda un ajuste en bandeja hasta que el contador active la plantilla.</p>
+      }
       <label class="form-label">Motivo</label>
       <textarea class="form-control" rows="2" @bind="_obs" placeholder="Opcional"></textarea>
     }

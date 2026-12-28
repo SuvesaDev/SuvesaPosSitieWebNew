@@ -131,3 +131,36 @@ export function desplazarMenuAVista(elementoOId) {
         lista.scrollTo({ top: destino, behavior: 'instant' });
     }
 }
+
+// ---------------------------------------------------------------------------
+// Mensajes (IServicioDialogos) sobre un formulario modal abierto.
+//
+// Havit solo admite un modal a la vez: HxModal.show() cierra el que estaba abierto
+// (window.modalElement). Por eso un mensaje de error/validacion cerraba tambien el
+// formulario y el usuario perdia lo que habia escrito (UAT F-13). Mientras el mensaje
+// esta abierto se "esconde" el formulario de esa referencia para que Havit no lo cierre;
+// al cerrarse el mensaje se devuelve la referencia, la trampa de foco y el bloqueo de scroll.
+// ---------------------------------------------------------------------------
+let modalBajoMensaje = null;
+
+export function modalesAntesDeMensaje() {
+    const abierto = window.modalElement;
+    if (!abierto || !abierto.classList.contains('show')) {
+        modalBajoMensaje = null;
+        return;
+    }
+    modalBajoMensaje = abierto;
+    window.modalElement = null;
+    // Sin esto el foco del formulario se "roba" de vuelta e impide teclear/pulsar en el mensaje.
+    window.bootstrap?.Modal.getInstance(abierto)?._focustrap?.deactivate();
+}
+
+export function modalesDespuesDeMensaje() {
+    const abierto = modalBajoMensaje;
+    modalBajoMensaje = null;
+    if (!abierto || !abierto.isConnected || !abierto.classList.contains('show')) return;
+    window.modalElement = abierto;
+    window.bootstrap?.Modal.getInstance(abierto)?._focustrap?.activate();
+    // Al cerrarse el mensaje, Bootstrap quito el bloqueo de scroll del body aunque el formulario sigue abierto.
+    document.body.classList.add('modal-open');
+}

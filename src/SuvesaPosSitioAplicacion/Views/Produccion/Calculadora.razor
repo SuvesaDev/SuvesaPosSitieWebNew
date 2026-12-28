@@ -10,6 +10,7 @@
 @using SuvesaPosSitioAplicacion.Views.Shared.Componentes
 @inject IProduccionApiCliente Api
 @inject ILotesApiCliente LotesApi
+@inject ICostoLoteApiCliente CostoLotes
 @inject IServicioDialogos Dialogos
 
 <AppPantalla Pantalla="Calculadora de Producción" Codigo="PRODUCCION.CALCULADORA" Icono="bi-calculator"
@@ -61,7 +62,10 @@
 
       <div class="row mb-3"><div class="col-md-4"><label class="form-label">Cantidad a producir <span class="text-danger">*</span></label>
         <input type="number" min="1" class="form-control" @bind="_cantidadAProducir" @bind:after="InvalidarCalculo" /></div>
-        <div class="col-md-8 d-flex align-items-end"><p class="form-text mb-2">Por cada insumo debe seleccionar lotes que sumen <strong>exactamente</strong> lo requerido (cantidad por unidad × cantidad a producir). Al elegir un lote se propone la cantidad que falta.</p></div>
+        <div class="col-md-3"><label class="form-label" for="merma-unidades">Merma (unidades perdidas)</label>
+        <input id="merma-unidades" type="number" min="0" class="form-control" @bind="_mermaUnidades" @bind:after="InvalidarCalculo" />
+        <div class="form-text">Hasta el 3% del consumo es merma normal; el exceso se lleva a gasto.</div></div>
+        <div class="col-md-5 d-flex align-items-end"><p class="form-text mb-2">Por cada insumo debe seleccionar lotes que sumen <strong>exactamente</strong> lo requerido (cantidad por unidad × (cantidad a producir + merma)). Al elegir un lote se propone la cantidad que falta.</p></div>
       </div>
 
       @foreach (var c in _formula)
@@ -75,13 +79,13 @@
           </div>
           <div class="row g-2 mt-1">
             <div class="col-md-6"><select class="form-select" @bind="_loteElegido[c.IdInsumo]" @bind:after="() => LoteElegidoCambio(c)"><option value="0">Seleccione lote...</option>
-              @foreach (var l in disponibles){ var ex = l.PorBodega.FirstOrDefault(x => x.IdBodega == _bodega)?.Existencia ?? 0; <option value="@l.Id">Lote @l.Numero · existencia @ex.ToString("N3")</option> }</select></div>
+              @foreach (var l in disponibles){ var ex = l.PorBodega.FirstOrDefault(x => x.IdBodega == _bodega)?.Existencia ?? 0; <option value="@l.Id">@EtiquetaLoteProduccion.Texto(l.Numero, ex, CostoDe(l.Id))</option> }</select></div>
             <div class="col-md-3"><input class="form-control" type="number" min="0.001" step="0.001" @bind="_cantidadLote[c.IdInsumo]" /></div>
             <div class="col-md-3 d-grid"><button class="btn btn-outline-primary" @onclick="() => AgregarLote(c)" disabled="@(_loteElegido.GetValueOrDefault(c.IdInsumo) <= 0 || _cantidadLote.GetValueOrDefault(c.IdInsumo) <= 0 || LoteYaSeleccionado(c))">Agregar lote</button></div>
           </div>
           @if (_seleccion.TryGetValue(c.IdInsumo, out var sel) && sel.Any())
           {
-            <table class="table table-sm mt-2 mb-0"><tbody>@foreach (var l in sel){<tr><td>Lote @l.Numero</td><td class="text-end">@l.Cantidad.ToString("N3")</td>
+            <table class="table table-sm mt-2 mb-0"><tbody>@foreach (var l in sel){<tr><td>Lote @l.Numero</td><td class="text-end">@l.Cantidad.ToString("N3")</td><td class="text-end text-muted">@EtiquetaLoteProduccion.ConCosto(CostoDe(l.IdStockLote))</td>
               <td class="text-end"><button class="btn btn-sm btn-link text-danger" @onclick="() => QuitarLote(c.IdInsumo, l.IdStockLote)">Quitar</button></td></tr>}</tbody></table>
           }
           <small class="@(InsumoCuadra(c) ? "text-success" : "text-danger")">
@@ -129,6 +133,11 @@
         <div class="col-md-4"><strong>Cantidad:</strong> @_reporte.CantidadProducida</div>
         <div class="col-md-4"><strong>Costo total:</strong> @_reporte.CostoTotalInsumos.ToString("N2")</div>
         <div class="col-md-4"><strong>Costo por unidad producida:</strong> @_reporte.CostoUnitarioTerminado.ToString("N2")</div>
+        @if (_reporte.MermaUnidades > 0)
+        {
+            <div class="col-md-4"><strong>Merma:</strong> @_reporte.MermaUnidades unidades</div>
+            <div class="col-md-4"><strong>Merma anormal (gasto):</strong> @_reporte.MermaAnormal.ToString("N2")</div>
+        }
       </div>
       <table class="table table-sm"><thead><tr><th>Insumo</th><th>Lote</th><th class="text-end">Cantidad</th><th class="text-end">Costo unitario</th><th class="text-end">Costo línea</th></tr></thead>
         <tbody>@foreach (var l in _reporte.Lineas){<tr><td><code>@l.CodArticuloInsumo</code> @l.DescripcionInsumo</td><td>@l.NumeroLote</td>
@@ -148,10 +157,11 @@
  private ProductoTerminado? _pt;
  private List<FormulaComponente> _formula = new();
  private readonly Dictionary<long, List<LoteExistencia>> _lotes = new();
+ private readonly Dictionary<long, double?> _costoLote = new();
  private readonly Dictionary<long, List<LoteSeleccionado>> _seleccion = new();
  private readonly Dictionary<long, long> _loteElegido = new();
  private readonly Dictionary<long, double> _cantidadLote = new();
- private int _bodega, _cantidadAProducir = 1;
+ private int _bodega, _cantidadAProducir = 1, _mermaUnidades;
  private string _texto = "", _loteProducido = "", _error = "", _errorModal = "";
  private DateOnly? _vencimientoProducido;
  private CalculoProduccion? _calculo;
@@ -193,10 +203,12 @@
      _reporte = null;
      _calculo = null;
      _cantidadAProducir = 1;
+     _mermaUnidades = 0;
      _loteProducido = "";
      _vencimientoProducido = null;
      _seleccion.Clear();
      _lotes.Clear();
+     _costoLote.Clear();
      _loteElegido.Clear();
      _cantidadLote.Clear();
 
@@ -218,7 +230,15 @@
          _lotes[idInsumo] = (r.Responses?.Lotes ?? new())
              .Where(l => (l.EsUnico || !l.Vencido) && (l.PorBodega.FirstOrDefault(x => x.IdBodega == _bodega)?.Existencia ?? 0) > 0)
              .ToList();
+
+     // Costo unitario de cada lote (con los gastos de compra ya prorrateados). Si no se puede leer, el selector sigue
+     // funcionando y el cálculo del API valida igual que un lote sin costo bloquea la producción.
+     var costos = await CostoLotes.ConsultarAsync(idInsumo);
+     if (Ok(costos))
+         foreach (var c in costos.Responses!.Lotes) _costoLote[c.IdStockLote] = c.CostoUnitario;
  }
+
+ private double? CostoDe(long idStockLote) => _costoLote.TryGetValue(idStockLote, out var c) ? c : null;
 
  private async Task CambiarBodega()
  {
@@ -229,7 +249,7 @@
  }
 
  private List<LoteExistencia> LotesDe(long id) => _lotes.TryGetValue(id, out var l) ? l : new();
- private double Requerido(FormulaComponente c) => c.CantidadPorUnidad * _cantidadAProducir;
+ private double Requerido(FormulaComponente c) => c.CantidadPorUnidad * (_cantidadAProducir + _mermaUnidades);
  private double Seleccionado(FormulaComponente c) => _seleccion.TryGetValue(c.IdInsumo, out var l) ? l.Sum(x => x.Cantidad) : 0;
  private bool InsumoCuadra(FormulaComponente c) => Math.Abs(Seleccionado(c) - Requerido(c)) < 1e-6;
  private bool TodoCuadra() => _bodega > 0 && _cantidadAProducir >= 1 && _formula.Any() && _formula.All(InsumoCuadra);
@@ -282,6 +302,7 @@
      Bodega = _bodega,
      Convertir = convertir,
      CantidadAProducir = _cantidadAProducir,
+     MermaUnidades = _mermaUnidades,
      NumeroLoteProducido = _loteProducido.Trim(),
      VencimientoLoteProducido = _vencimientoProducido,
      Insumos = _formula.Select(c => new ConsumoInsumo

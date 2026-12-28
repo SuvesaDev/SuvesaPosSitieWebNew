@@ -4,6 +4,7 @@
 @using SuvesaPosSitioAplicacion.Services
 @using SuvesaPosSitioAplicacion.Views.Shared.Componentes
 @inject ISucursales Api
+@inject ITiposIdentificacionFiscales TiposFiscales
 @inject IManejadorRespuestas Respuestas
 @inject IServicioDialogos Dialogos
 @inject IContextoSesion Sesion
@@ -40,7 +41,7 @@
                                 <label class="form-label" for="tipoDocumento">Tipo de documento</label>
                                 <select id="tipoDocumento" class="form-select" @bind="_tipoDocumento">
                                     <option value="0">Seleccione...</option>
-                                    @foreach (var t in _tiposIdentificacion)
+                                    @foreach (var t in _tiposIdentificacion.Where(x => !_tiposInactivos.Contains(x.Id) || x.CodigoFe == _tipoDocumento))
                                     {
                                         <option value="@t.CodigoFe">@t.Descripcion</option>
                                     }
@@ -83,6 +84,7 @@
     private const string Titulo = "Surcursales";
 
     private List<TipoIdentificacionDTO> _tiposIdentificacion = new();
+    private HashSet<int> _tiposInactivos = new();
 
     private string _nombreComercial = string.Empty;
     private string _nombreFiscal = string.Empty;
@@ -103,6 +105,8 @@
     {
         _tiposIdentificacion = (await Respuestas.DatoAsync(await Api.TiposIdentificacion(), "consultar los tipos de documento"))
                                ?.ToList() ?? new List<TipoIdentificacionDTO>();
+        // Los tipos desactivados no deben ofrecerse en un alta nueva (UAT #36).
+        _tiposInactivos = (await TiposFiscales.Obtener()).Responses?.Where(t => !t.Activo).Select(t => t.Id).ToHashSet() ?? new();
     }
 
     private async Task Guardar()

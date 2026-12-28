@@ -63,7 +63,14 @@
     {
         if (_rejilla is not null)
         {
-            await _rejilla.RefreshDataAsync();
+            try
+            {
+                await _rejilla.RefreshDataAsync();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
+            {
+                // La rejilla ya no está montada (se cambió de pestaña o se re-renderizó): no hay nada que refrescar y no debe caer el circuito (UAT #60).
+            }
         }
     }
 

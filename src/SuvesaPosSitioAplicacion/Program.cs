@@ -123,6 +123,10 @@ ClienteApi<IUsuarioApiCliente, UsuarioApiCliente>();
 builder.Services.AddHttpClient<ISeguridadApiCliente, SeguridadApiCliente>(c => c.BaseAddress = new Uri(urlApi))
     .AddHttpMessageHandler<ApiAuthHeaderHandler>();
 
+// Cliente hecho a mano para aprobaciones, tipos de cambio y revaluación de Contabilidad (Ola 2).
+builder.Services.AddHttpClient<IAprobacionesApiCliente, AprobacionesApiCliente>(c => c.BaseAddress = new Uri(urlApi))
+    .AddHttpMessageHandler<ApiAuthHeaderHandler>();
+
 // Cliente hecho a mano para el CRUD de /ConfiguracionBonificacion/* (§3.1, contratos NSwag no regenerables en local).
 builder.Services.AddHttpClient<IBonificacionApiCliente, BonificacionApiCliente>(c => c.BaseAddress = new Uri(urlApi))
     .AddHttpMessageHandler<ApiAuthHeaderHandler>();
@@ -186,6 +190,7 @@ ClienteApi<IConfiguracionBonificacionApiCliente, ConfiguracionBonificacionApiCli
 ClienteApi<IClienteBonificacionApiCliente, ClienteBonificacionApiCliente>();
 ClienteApi<IArticuloBonificacionApiCliente, ArticuloBonificacionApiCliente>();
 ClienteApi<IAgenteventaApiCliente, AgenteventaApiCliente>();
+ClienteApi<IContabilidadApiCliente, ContabilidadApiCliente>();
 
 // ---------------------------------------------------------------------------
 // Convivencia: YARP sirve la SPA React bajo el mismo origen mientras queden
@@ -209,6 +214,8 @@ builder.Services.AddScoped<IClientesConsulta, ClientesConsulta>();
 builder.Services.AddScoped<IGeografia, Geografia>();
 builder.Services.AddScoped<IProveedoresConsulta, ProveedoresConsulta>();
 builder.Services.AddScoped<ICuentasPorCobrar, CuentasPorCobrar>();
+builder.Services.AddScoped<IContabilidad, Contabilidad>();
+builder.Services.AddScoped<IContextoContabilidad, ContextoContabilidad>();
 builder.Services.AddScoped<IFacturacion, Facturacion>();
 builder.Services.AddScoped<IRutasComerciales, RutasComerciales>();
 builder.Services.AddScoped<ITarifasPrecio, TarifasPrecio>();
@@ -234,6 +241,7 @@ builder.Services.AddScoped<IPresentaciones, Presentaciones>();
 builder.Services.AddScoped<IUsuarios, Usuarios>();
 builder.Services.AddScoped<IRolesPermisos, RolesPermisos>();
 builder.Services.AddScoped<IPerfiles, Perfiles>();
+builder.Services.AddScoped<IAprobaciones, Aprobaciones>();
 builder.Services.AddScoped<ISucursales, Sucursales>();
 builder.Services.AddScoped<IEmpresas, Empresas>();
 builder.Services.AddScoped<IConfiguracion, Configuracion>();
@@ -628,6 +636,63 @@ app.MapGet("/reportes/estado-cuenta", async (
     });
 
     return Results.File(bytes, "application/pdf", $"estado-cuenta-{idCliente}.pdf");
+});
+
+// W5 — descarga de evidencia de cierre/reapertura/cierre anual. Mismo patrón BFF que
+// /catalogo/imagen: el endpoint de descarga del API (GET .../archivo) no tiene un
+// contrato OpenAPI tipado (devuelve el archivo crudo), así que el cliente NSwag lo
+// genera como Task sin cuerpo — se pide con un HttpClient a mano y se reenvía.
+app.MapGet("/reportes/evidencia-cierre/{idEvidencia:long}", async (
+    long idEvidencia,
+    IHttpClientFactory factory,
+    IContextoSesion sesion) =>
+{
+    await sesion.CargarAsync();
+    ContextoLlamada.Token = sesion.Token;
+    try
+    {
+        var http = factory.CreateClient("SeePosApi");
+        var resp = await http.GetAsync($"api/contabilidad/evidencias-cierre/{idEvidencia}/archivo");
+        if (!resp.IsSuccessStatusCode) return Results.NotFound();
+        var bytes = await resp.Content.ReadAsByteArrayAsync();
+        if (bytes.Length == 0) return Results.NotFound();
+        var mime = resp.Content.Headers.ContentType?.ToString() ?? "application/octet-stream";
+        var nombre = resp.Content.Headers.ContentDisposition?.FileNameStar
+            ?? resp.Content.Headers.ContentDisposition?.FileName
+            ?? $"evidencia-{idEvidencia}";
+        return Results.File(bytes, mime, nombre.Trim('"'));
+    }
+    finally
+    {
+        ContextoLlamada.Token = null;
+    }
+});
+
+// F12 — descarga del soporte de un caso de la UAT; mismo patrón BFF que la evidencia de cierre.
+app.MapGet("/reportes/evidencia-uat/{idEvidencia:long}", async (
+    long idEvidencia,
+    IHttpClientFactory factory,
+    IContextoSesion sesion) =>
+{
+    await sesion.CargarAsync();
+    ContextoLlamada.Token = sesion.Token;
+    try
+    {
+        var http = factory.CreateClient("SeePosApi");
+        var resp = await http.GetAsync($"api/contabilidad/puesta-en-marcha/uat/evidencias/{idEvidencia}/archivo");
+        if (!resp.IsSuccessStatusCode) return Results.NotFound();
+        var bytes = await resp.Content.ReadAsByteArrayAsync();
+        if (bytes.Length == 0) return Results.NotFound();
+        var mime = resp.Content.Headers.ContentType?.ToString() ?? "application/octet-stream";
+        var nombre = resp.Content.Headers.ContentDisposition?.FileNameStar
+            ?? resp.Content.Headers.ContentDisposition?.FileName
+            ?? $"soporte-{idEvidencia}";
+        return Results.File(bytes, mime, nombre.Trim('"'));
+    }
+    finally
+    {
+        ContextoLlamada.Token = null;
+    }
 });
 
 // IVA repercutido en Excel (resumen por tarifa + detalle), mismo período que la pantalla.

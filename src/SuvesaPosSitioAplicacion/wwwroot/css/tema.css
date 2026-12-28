@@ -2308,3 +2308,8 @@ body,
         min-width: 28rem;
     }
 }
+
+
+/* P-10 (UAT 2026-12-18): el cuadro de confirmación/aviso (HxMessageBox) vive en el layout, antes que los modales de cada pantalla, y con el
+   mismo z-index quedaba DETRÁS del modal que lo abre (no se podía pulsar). Va por encima de cualquier modal de pantalla. */
+.seepos-dialogos-globales .modal { z-index: 1075; }

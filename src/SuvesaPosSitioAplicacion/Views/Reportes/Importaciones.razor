@@ -4,6 +4,7 @@
 @using SuvesaPosSitioAplicacion.Services
 @inject SuvesaPosSitioAplicacion.ApiConexion.ProxyInterface.IImportaciones Api
 @inject IManejadorRespuestas Respuestas
+@inject SuvesaPosSitioAplicacion.ApiConexion.ProxyInterface.IProveedoresConsulta ProveedoresApi
 @inject IContextoSesion Sesion
 @inject IJSRuntime JS
 
@@ -14,7 +15,7 @@
             <div class="card-body">
                 <div class="row g-2">
                     <div class="col-md-4"><label class="form-label">DUA</label><input class="form-control form-control-sm" @bind="_filtroReporte.Dua" /></div>
-                    <div class="col-md-2"><label class="form-label">Proveedor (ID)</label><input type="number" class="form-control form-control-sm" @bind="_filtroReporte.IdProveedor" /></div>
+                    <div class="col-md-2"><label class="form-label">Proveedor</label><select class="form-select form-select-sm" @bind="_filtroReporte.IdProveedor"><option value="">Todos</option>@foreach (var p in _proveedores) { <option value="@p.CodigoProv">@p.Nombre</option> }</select></div>
                     <div class="col-md-3"><label class="form-label">Desde</label><input type="date" class="form-control form-control-sm" @bind="_filtroReporte.Desde" /></div>
                     <div class="col-md-3"><label class="form-label">Hasta</label><input type="date" class="form-control form-control-sm" @bind="_filtroReporte.Hasta" /></div>
                     <div class="col-12">
@@ -25,16 +26,16 @@
                 @if (_reporte is not null)
                 {
                     <dl class="row small mt-3 mb-0">
-                        <dt class="col-7 fw-normal text-secondary">Costo nacionalizado</dt><dd class="col-5 text-end">₡@_reporte.CostoNacionalizado:N2</dd>
-                        <dt class="col-7 fw-normal text-secondary">Logística</dt><dd class="col-5 text-end">@_reporte.PorcentajeLogistico:N2%</dd>
-                        <dt class="col-7 fw-normal text-secondary">Días nacionalización</dt><dd class="col-5 text-end">@_reporte.DiasPromedioNacionalizacion:N1</dd>
+                        <dt class="col-7 fw-normal text-secondary">Costo nacionalizado</dt><dd class="col-5 text-end">₡@Formato.Importe(_reporte.CostoNacionalizado)</dd>
+                        <dt class="col-7 fw-normal text-secondary">Logística</dt><dd class="col-5 text-end">@Formato.Porcentaje(_reporte.PorcentajeLogistico)</dd>
+                        <dt class="col-7 fw-normal text-secondary">Días nacionalización</dt><dd class="col-5 text-end">@Formato.Numero(_reporte.DiasPromedioNacionalizacion, 1)</dd>
                         <dt class="col-7 fw-normal text-secondary">Docs. pendientes</dt><dd class="col-5 text-end">@_reporte.DocumentosPendientes</dd>
-                        <dt class="col-7 fw-normal text-secondary">Margen esperado</dt><dd class="col-5 text-end">@_reporte.MargenEsperado:N2%</dd>
+                        <dt class="col-7 fw-normal text-secondary">Margen esperado</dt><dd class="col-5 text-end">@Formato.Porcentaje(_reporte.MargenEsperado)</dd>
                     </dl>
                     <div class="table-responsive mt-3">
                         <table class="table table-sm small">
                             <thead><tr><th>DUA</th><th class="text-end">Costo</th><th class="text-end">Docs.</th></tr></thead>
-                            <tbody>@foreach (var fila in _reporte.Filas) { <tr><td>@(fila.Dua ?? fila.FacturaExtranjera)</td><td class="text-end">₡@fila.CostoNacionalizado:N2</td><td class="text-end">@fila.DocumentosPendientes</td></tr> }</tbody>
+                            <tbody>@foreach (var fila in _reporte.Filas) { <tr><td>@(fila.Dua ?? fila.FacturaExtranjera)</td><td class="text-end">₡@Formato.Importe(fila.CostoNacionalizado)</td><td class="text-end">@fila.DocumentosPendientes</td></tr> }</tbody>
                         </table>
                     </div>
                 }
@@ -46,6 +47,10 @@
 @code {
     private FiltroReporteImportacionWebDTO _filtroReporte = new();
     private ReporteImportacionWebDTO? _reporte;
+    private List<SuvesaPosSitioAplicacion.DTOs.Generated.ProveedorDTO> _proveedores = new();
+
+    protected override async Task OnInitializedAsync()
+        => _proveedores = ((await Respuestas.DatoAsync(await ProveedoresApi.Obtener())) ?? []).OrderBy(p => p.Nombre).ToList();
 
     private async Task ConsultarReporte()
         => _reporte = await Respuestas.DatoAsync(await Api.Reporte(_filtroReporte), "consultar los KPI de importación");
@@ -55,7 +60,7 @@
         if (_reporte is null) return;
         static string Q(string? texto) => "\"" + (texto ?? string.Empty).Replace("\"", "\"\"") + "\"";
         var csv = "Importación,Factura extranjera,DUA,Costo nacionalizado,Porcentaje logístico,Días nacionalización,Documentos pendientes,Margen esperado\n"
-            + string.Join("\n", _reporte.Filas.Select(x => $"{x.IdImportacion},{Q(x.FacturaExtranjera)},{Q(x.Dua)},{x.CostoNacionalizado},{x.PorcentajeLogistico},{x.DiasNacionalizacion},{x.DocumentosPendientes},{x.MargenEsperado}"));
+            + string.Join("\n", _reporte.Filas.Select(x => FormattableString.Invariant($"{x.IdImportacion},{Q(x.FacturaExtranjera)},{Q(x.Dua)},{x.CostoNacionalizado},{x.PorcentajeLogistico},{x.DiasNacionalizacion},{x.DocumentosPendientes},{x.MargenEsperado}")));
         await JS.InvokeVoidAsync("seepos.descargarTexto", $"importaciones-{DateTime.Today:yyyyMMdd}.csv", csv, "text/csv;charset=utf-8");
     }
 }
